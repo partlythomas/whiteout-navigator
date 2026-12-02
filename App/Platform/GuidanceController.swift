@@ -60,7 +60,6 @@ final class GuidanceController: ObservableObject {
             }
         }
         headset.start()
-        battery.onCue = { [weak self] cue in self?.submit(cue) }
         battery.start()
         submit(.guidanceStarted)
 

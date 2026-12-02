@@ -98,7 +98,7 @@ Acceptance criteria:
 1. IF no GPS fix has been received for 15 seconds while guidance is active, THEN THE app SHALL play a "signal lost" Cue and SHALL stop course Cues until a fix returns.
 2. WHEN the GPS fix returns, THE app SHALL play a "signal restored" Cue.
 3. IF the horizontal accuracy is worse than 50 m, THEN THE app SHALL play a "low accuracy" warning once per minute until accuracy improves.
-4. IF the battery level falls below 20% while guidance is active, THEN THE app SHALL speak a low battery warning once, and again at 10%.
+4. THE app SHALL NOT speak battery warnings; the battery level is shown on the guidance screen only.
 5. THE app SHALL show a first-launch notice stating that it is a navigation aid, not a replacement for a map, compass, training or avalanche safety equipment.
 
 ### R8. Audio behaviour and settings

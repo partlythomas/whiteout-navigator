@@ -163,7 +163,7 @@ Per sample, in order:
 - Samples are merged into a `Sample` by a small combiner: latest location + latest heading, emitted on each location update and on heading changes.
 - A watchdog `Task` ticks every second; it feeds a "no new fix" sample so signal-loss (15 s) is detected even when no updates arrive.
 - The app disables the idle timer only while the guidance screen is visible and keeps running with the screen locked (`audio` + `location` background modes). The guidance engine runs from the location callback, which continues in the background.
-- Battery (R7.4): `UIDevice.isBatteryMonitoringEnabled = true`; at ≤ 20% and ≤ 10% emit `.speak("Battery 20 percent")` once each.
+- Battery (R7.4): `UIDevice.isBatteryMonitoringEnabled = true` while guiding; the level is shown on the guidance screen. No spoken warnings.
 - Quick stop (R3.5): `MPRemoteCommandCenter` `togglePlayPauseCommand`/`pauseCommand` handlers; two presses within 1.0 s stop guidance. `togglePlayPause` single press triggers "Say direction" (R5.3). This needs an active `MPNowPlayingInfoCenter` entry (title "Whiteout Navigator guidance") which is set when guidance starts.
 
 Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. The audio engine is stopped between cues when the gap is > 5 s and restarted before the next cue (`engine.start()` is cheap, ~10 ms). Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).

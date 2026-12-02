@@ -37,7 +37,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 19. Implement `LocationService`: `CLLocationManager` with best accuracy, no distance filter, background updates on, no automatic pausing, heading updates with filter 5°, suppressed calibration prompt; expose an `AsyncStream<Sample>` merging the latest location and heading. (§8; R3.3, R5.2)
 - [x] 20. Add the 1-second watchdog task that emits a no-new-fix sample so signal loss is detected without updates. (§8; R7.1)
 - [x] 21. Implement the permission flow: ask When In Use, then Always, on the first guidance start; show an explanation screen with a button to Settings when denied. (§8; R10.2, R10.3)
-- [x] 22. Implement `BatteryMonitor` with spoken warnings at 20% and 10%, once each. Unit test the threshold logic with an injected level stream. (§8; R7.4)
+- [x] 22. Implement `BatteryMonitor` that reads the battery level for the guidance screen (no spoken warnings). (§8; R7.4)
 - [x] 23. Implement the headset controls with `MPRemoteCommandCenter`: a single toggle-play press → "Say direction", two presses within 1.0 s → stop guidance. Set the `MPNowPlayingInfoCenter` entry when guidance starts. Unit test the double-press timing logic with an injected clock. (§8; R3.5, R5.3)
 - [x] 24. Implement the `GuidanceController` (`@MainActor`) that connects `LocationService` → `GuidanceEngine` → `CueScheduler`/`SpeechAnnouncer`; start plays `guidanceStarted`, stop plays `guidanceStopped`, arrival ends guidance automatically. Add a debug Simulate mode that uses `SampleReplay`. (§1, §6; R3.1, R3.2, R3.5, R6.3)
 

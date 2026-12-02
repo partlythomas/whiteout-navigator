@@ -1,4 +1,4 @@
-// Covers: R2.1-R2.5, R3.5, R4.2-R4.9, R5.3, R7.4
+// Covers: R2.1-R2.5, R3.5, R4.2-R4.9, R5.3
 import Testing
 import Foundation
 @testable import WhiteoutCore
@@ -173,20 +173,6 @@ private func tmpDir() -> URL {
 }
 
 @Suite struct DeviceLogicTests {
-    @Test func batteryWarnsOncePerThreshold() {
-        var b = BatteryWarner()
-        #expect(b.update(level: 0.5) == nil)
-        #expect(b.update(level: 0.20) == .speak("Battery 20 percent"))
-        #expect(b.update(level: 0.19) == nil)
-        #expect(b.update(level: 0.10) == .speak("Battery 10 percent"))
-        #expect(b.update(level: 0.05) == nil)
-        #expect(b.update(level: -1) == nil)
-    }
-    @Test func batteryDirectlyBelowTen() {
-        var b = BatteryWarner()
-        #expect(b.update(level: 0.08) == .speak("Battery 8 percent"))
-        #expect(b.update(level: 0.07) == nil)
-    }
     @Test func headsetPresses() {
         var h = HeadsetPressDetector()
         #expect(h.press(at: at(0)) == .sayDirection)
