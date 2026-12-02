@@ -1,0 +1,85 @@
+name: Test and create prerelease on PR
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    branches:
+      - main
+permissions: {}
+# macOS minutes are expensive on a private repo: a newer push cancels the older run.
+concurrency:
+  group: test-and-prerelease-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Test
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      XCODEGEN_VERSION: "2.49.0"
+      XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # Every check runs, also after an earlier one failed, so the log covers all of them.
+      # A failed step still fails the job.
+      - name: Core tests (WhiteoutCore, Swift Testing)
+        if: ${{ !cancelled() }}
+        working-directory: Packages/WhiteoutCore
+        run: swift test
+      - name: Xcode project matches project.yml
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          git diff --exit-code --stat -- WhiteoutNavigator.xcodeproj || {
+            echo "::error file=project.yml::WhiteoutNavigator.xcodeproj does not match project.yml. Run 'xcodegen generate' and commit the result."
+            exit 1
+          }
+      - name: App build and tests (iOS Simulator)
+        if: ${{ !cancelled() }}
+        run: |
+          # Use the first available iPhone simulator on this runner image.
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "Simulator: $UDID"
+          xcodebuild test \
+            -project WhiteoutNavigator.xcodeproj \
+            -scheme WhiteoutNavigator \
+            -destination "platform=iOS Simulator,id=${UDID}" \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO
+
+  prerelease:
+    name: Create prerelease
+    needs: [test]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: true # the release action pushes tags
+      - name: Create prerelease
+        uses: partly-cloud/create-release-action@4f7648584e83f014059cd9fc200cff560628de3f # 0.1.0
+        with:
+          branch: ${{ github.event.pull_request.head.ref }}
+          pr_number: ${{ github.event.pull_request.number }}
+          prerelease: "true"

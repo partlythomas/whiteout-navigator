@@ -1,0 +1,89 @@
+name: WhiteoutNavigator
+options:
+  bundleIdPrefix: com.partlythomas
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 9PC65F79WD
+    CODE_SIGN_STYLE: Automatic
+schemes:
+  WhiteoutNavigator:
+    build:
+      targets:
+        WhiteoutNavigator: all
+    test:
+      targets: [WhiteoutNavigatorTests, WhiteoutNavigatorUITests]
+targets:
+  WhiteoutNavigatorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: WhiteoutNavigator
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WhiteoutNavigator
+  # The same sources as the Swift package in Packages/WhiteoutCore,
+  # built as a plain framework so Xcode needs no package resolution.
+  WhiteoutCore:
+    type: framework
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Packages/WhiteoutCore/Sources/WhiteoutCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.partlythomas.whiteoutcore
+        PRODUCT_NAME: WhiteoutCore
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+  WhiteoutNavigatorTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: WhiteoutNavigator
+      - target: WhiteoutCore
+        embed: false
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+  WhiteoutNavigator:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+    dependencies:
+      - target: WhiteoutCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Whiteout Navigator
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, nb]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, audio]
+        NSLocationWhenInUseUsageDescription: Whiteout Navigator uses your position to tell you which way to turn toward your target.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Navigation must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          Navigation: Navigation needs your precise position to tell you which way to turn. With Precise Location off it can be kilometres wrong.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.partlythomas.whiteoutnavigator
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
