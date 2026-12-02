@@ -32,7 +32,7 @@ struct SettingsScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(env.t("Dead band", "Dødsone") + ": ±\(Int(env.settings.deadBandDegrees))°")
                         Text(env.t("How far off course you can go before the app tells you to turn.",
-                                   "Hvor langt du kan komme ut av kurs før appen sier at du skal svinge."))
+                                   "Hvor langt du kan komme ut av kurs før appen sier at du skal dreie."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

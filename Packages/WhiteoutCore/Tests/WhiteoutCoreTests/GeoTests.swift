@@ -38,7 +38,7 @@ func near(_ a: Double, _ b: Double, _ tol: Double) -> Bool { abs(a - b) <= tol }
     }
     @Test func headingLineSettingOldFiles() throws {
         let old = try JSONDecoder().decode(GuidanceSettings.self, from: Data("{}".utf8))
-        #expect(old.headingLineEnabled == false)
+        #expect(old.headingLineEnabled == true)
     }
     @Test func distanceUnits() {
         #expect(Language.english.formatDistance(340, units: .metric) == "340 m")

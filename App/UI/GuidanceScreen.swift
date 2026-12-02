@@ -64,8 +64,8 @@ struct GuidanceScreen: View {
         guard let e = d.error else { return env.t("Direction unknown", "Ukjent retning") }
         if abs(e) <= env.settings.deadBandDegrees { return env.t("On course", "På kurs") }
         let deg = Int(abs(e).rounded())
-        return e < 0 ? env.t("Turn left \(deg)°", "Sving til venstre \(deg)°")
-                     : env.t("Turn right \(deg)°", "Sving til høyre \(deg)°")
+        return e < 0 ? env.t("Turn left \(deg)°", "Drei til venstre \(deg)°")
+                     : env.t("Turn right \(deg)°", "Drei til høyre \(deg)°")
     }
 
     private func infoText(_ d: GuidanceController.Display) -> String {

@@ -8,12 +8,12 @@ struct TestSoundsScreen: View {
     private var tones: [(String, Cue)] {
         let t = env.t
         return [
-            (t("Turn left, small", "Sving til venstre, liten"), .turn(.left, .small)),
-            (t("Turn left, medium", "Sving til venstre, middels"), .turn(.left, .medium)),
-            (t("Turn left, large", "Sving til venstre, stor"), .turn(.left, .large)),
-            (t("Turn right, small", "Sving til høyre, liten"), .turn(.right, .small)),
-            (t("Turn right, medium", "Sving til høyre, middels"), .turn(.right, .medium)),
-            (t("Turn right, large", "Sving til høyre, stor"), .turn(.right, .large)),
+            (t("Turn left, small", "Drei til venstre, liten"), .turn(.left, .small)),
+            (t("Turn left, medium", "Drei til venstre, middels"), .turn(.left, .medium)),
+            (t("Turn left, large", "Drei til venstre, stor"), .turn(.left, .large)),
+            (t("Turn right, small", "Drei til høyre, liten"), .turn(.right, .small)),
+            (t("Turn right, medium", "Drei til høyre, middels"), .turn(.right, .medium)),
+            (t("Turn right, large", "Drei til høyre, stor"), .turn(.right, .large)),
             (t("Turn around", "Snu"), .turnAround),
             (t("On course tick", "På kurs-tikk"), .onCourseTick),
             (t("Back on course", "Tilbake på kurs"), .backOnCourse),
@@ -56,7 +56,7 @@ struct TestSoundsScreen: View {
                 Text(env.t("Speech", "Tale"))
             } footer: {
                 Text(env.t("Turn and status phrases replace tones when Cue style is Speech. Distance calls, \"Target reached\" and Say direction are always spoken.",
-                           "Svinge- og statusfraser erstatter tonene når Signaltype er Tale. Avstand, «Målet er nådd» og Si retning blir alltid sagt."))
+                           "Dreie- og statusfraser erstatter tonene når Signaltype er Tale. Avstand, «Målet er nådd» og Si retning blir alltid sagt."))
             }
         }
         .navigationTitle(env.t("Test sounds", "Test lyder"))

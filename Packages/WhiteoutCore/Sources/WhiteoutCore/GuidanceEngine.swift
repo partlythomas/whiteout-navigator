@@ -202,7 +202,7 @@ public struct GuidanceEngine {
         let deg = Int((abs(err) / 5).rounded() * 5)
         if deg == 0 || abs(err) <= 5 { return .speak(L.t("On course", "På kurs") + ", \(dist)") }
         if abs(err) > Self.turnAroundDegrees { return .speak(L.t("Turn around", "Snu") + ", \(dist)") }
-        let turn = err < 0 ? L.t("Turn left", "Sving til venstre") : L.t("Turn right", "Sving til høyre")
+        let turn = err < 0 ? L.t("Turn left", "Drei til venstre") : L.t("Turn right", "Drei til høyre")
         return .speak("\(turn), \(deg) \(L.t("degrees", "grader")), \(dist)")
     }
 

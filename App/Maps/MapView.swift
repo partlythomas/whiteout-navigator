@@ -76,6 +76,12 @@ struct MapView: UIViewRepresentable {
     var onLongPress: (Coordinate) -> Void
     var onRegionChange: (MapRegion) -> Void
     var onTrackingChange: (MKUserTrackingMode) -> Void = { _ in }
+    /// Map rotation in degrees (0 = north up), reported after each pan, zoom or turn.
+    var onRotationChange: (Double) -> Void = { _ in }
+    /// The heading line's end point, length in metres and heading in degrees; nil while no line is drawn.
+    var onHeadingLineEnd: ((Coordinate, Double, Double)?) -> Void = { _ in }
+    /// Bumped by the north button; each new value turns the map back to north up.
+    var northResets = 0
     /// Where the map opens: the last viewed area (R1.1).
     var initialRegion: MapRegion = .firstLaunch
     /// Tile network fetch; nil = OpenTopoMap. UI tests pass an offline stub.
@@ -86,6 +92,8 @@ struct MapView: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let m = MKMapView()
         m.delegate = context.coordinator
+        m.isPitchEnabled = false   // no two-finger tilt; the map stays flat
+        m.showsCompass = false     // our own north button replaces it
         m.accessibilityIdentifier = "map"
         m.region = MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: initialRegion.centerLat, longitude: initialRegion.centerLon),
@@ -99,6 +107,13 @@ struct MapView: UIViewRepresentable {
 
     func updateUIView(_ m: MKMapView, context: Context) {
         context.coordinator.parent = self
+        if context.coordinator.lastNorthReset != northResets {
+            context.coordinator.lastNorthReset = northResets
+            if m.userTrackingMode == .followWithHeading { m.setUserTrackingMode(.follow, animated: false) }
+            let cam = m.camera.copy() as! MKMapCamera
+            cam.heading = 0
+            m.setCamera(cam, animated: true)
+        }
         m.showsUserLocation = canShowUser
         if canShowUser, m.userTrackingMode != trackingMode {
             m.setUserTrackingMode(trackingMode, animated: true)
@@ -126,6 +141,7 @@ struct MapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate {
         var parent: MapView
         var lastVersion = -1
+        var lastNorthReset = 0
         var lastTarget: Coordinate?
         var lastTitle = ""
         private var lineEnds: (CLLocationCoordinate2D, Coordinate)?
@@ -148,7 +164,7 @@ struct MapView: UIViewRepresentable {
             }
             if let l = overlay as? MKPolyline {
                 let r = MKPolylineRenderer(polyline: l)
-                r.strokeColor = .systemRed; r.lineWidth = 3; r.lineDashPattern = [6, 6]
+                r.strokeColor = .systemRed; r.lineWidth = 2; r.lineDashPattern = [5, 5]
                 return r
             }
             return MKOverlayRenderer(overlay: overlay)
@@ -156,7 +172,8 @@ struct MapView: UIViewRepresentable {
 
         /// Flat target: a red ring with a red centre dot, same flat style as the position arrow.
         static let targetImage: UIImage = {
-            let red = UIColor(red: 0.90, green: 0.12, blue: 0.10, alpha: 1)
+            // Same red as the Stop button on the navigation screen (SwiftUI .red = systemRed).
+            let red = UIColor.systemRed
             let size = CGSize(width: 30, height: 30)
             return UIGraphicsImageRenderer(size: size).image { _ in
                 red.setStroke()
@@ -186,9 +203,18 @@ struct MapView: UIViewRepresentable {
                 label.textAlignment = .center
                 label.sizeToFit()
                 label.frame = label.frame.insetBy(dx: -6, dy: -2)
+                // A small dot on the line marks the exact point the distance is measured to;
+                // the label sits just above it.
+                let dotSize: CGFloat = 8, gap: CGFloat = 3
+                let w = label.frame.width, h = label.frame.height + gap + dotSize
+                label.frame.origin = .zero
+                let dot = UIView(frame: CGRect(x: (w - dotSize) / 2, y: h - dotSize, width: dotSize, height: dotSize))
+                dot.backgroundColor = UIColor.systemYellow
+                dot.layer.cornerRadius = dotSize / 2
                 v.addSubview(label)
-                v.frame = label.frame
-                v.centerOffset = CGPoint(x: 0, y: -label.frame.height)
+                v.addSubview(dot)
+                v.frame = CGRect(x: 0, y: 0, width: w, height: h)
+                v.centerOffset = CGPoint(x: 0, y: -(h / 2 - dotSize / 2))
                 v.canShowCallout = false
                 return v
             }
@@ -234,12 +260,12 @@ struct MapView: UIViewRepresentable {
                   let u = m.userLocation.location?.coordinate else {
                 clearHeadingLine(m); return
             }
-            // 40% of the screen's short side, so the line looks the same size at every zoom
+            // 45% of the screen's short side, so the line looks the same size at every zoom
             // and stays on screen whichever way it points.
             guard m.bounds.width > 0 else { return }
             let metresPerPoint = m.visibleMapRect.size.width / Double(m.bounds.width)
                 * MKMetersPerMapPointAtLatitude(u.latitude)
-            let metres = max(10, metresPerPoint * Double(min(m.bounds.width, m.bounds.height)) * 0.4)
+            let metres = max(10, metresPerPoint * Double(min(m.bounds.width, m.bounds.height)) * 0.45)
             let key = "\(Int((h / 2).rounded()))|\(Int((log(metres) * 40).rounded()))|\(parent.lang.rawValue)|"
                 + String(format: "%.4f,%.4f", u.latitude, u.longitude)
             guard key != headingKey else { return }
@@ -249,6 +275,7 @@ struct MapView: UIViewRepresentable {
             let me = Coordinate(lat: u.latitude, lon: u.longitude)
             let mid = Geo.destination(from: me, bearing: h, metres: metres / 2)
             let end = Geo.destination(from: me, bearing: h, metres: metres)
+            DispatchQueue.main.async { self.parent.onHeadingLineEnd((end, metres, h)) }
             var pts = [u, CLLocationCoordinate2D(latitude: end.lat, longitude: end.lon)]
             m.addOverlay(HeadingLine(coordinates: &pts, count: 2), level: .aboveLabels)
             let deg = String(format: "%03d°", Int(h.rounded()) % 360)
@@ -259,6 +286,7 @@ struct MapView: UIViewRepresentable {
         private func clearHeadingLine(_ m: MKMapView) {
             guard headingKey != nil else { return }
             headingKey = nil
+            DispatchQueue.main.async { self.parent.onHeadingLineEnd(nil) }
             m.overlays.compactMap { $0 as? HeadingLine }.forEach { m.removeOverlay($0) }
             m.annotations.compactMap { $0 as? HeadingLabelAnnotation }.forEach { m.removeAnnotation($0) }
         }
@@ -268,7 +296,11 @@ struct MapView: UIViewRepresentable {
             let r = m.region
             let region = MapRegion(centerLat: r.center.latitude, centerLon: r.center.longitude,
                                    spanLat: r.span.latitudeDelta, spanLon: r.span.longitudeDelta)
-            DispatchQueue.main.async { self.parent.onRegionChange(region) }
+            let heading = m.camera.heading
+            DispatchQueue.main.async {
+                self.parent.onRegionChange(region)
+                self.parent.onRotationChange(heading)
+            }
         }
 
         /// Redraws the line only when the target changes or the user has moved more than 5 m.

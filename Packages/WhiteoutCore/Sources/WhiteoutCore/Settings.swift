@@ -16,9 +16,9 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     /// Periodic signal while standing still (R5.5). Off by default.
     public var stillSignalEnabled = false
     public var stillSignalSeconds = 15             // one of stillIntervalChoices
-    /// Map: draw a line from my position along my heading, with distances and degrees. Off by default.
+    /// Map: draw a line from my position along my heading, with distances and degrees. On by default.
     /// The line is a fixed share of the screen; its distances follow the zoom.
-    public var headingLineEnabled = false
+    public var headingLineEnabled = true
 
     public init() {}
 

@@ -364,7 +364,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(SpeechText.text(for: .distanceCall(790), error: nil, language: L) == "790 meter")
         #expect(SpeechText.text(for: .targetReached, error: nil, language: L) == "Målet er nådd")
         #expect(GuidanceEngine().describe(moving(0, err: -20), target: target, language: L)
-                == .speak("Sving til venstre, 20 grader, 1000 meter"))
+                == .speak("Drei til venstre, 20 grader, 1000 meter"))
         #expect(GuidanceEngine().describe(noFix(0), target: target, language: L) == .speak("Ingen GPS-signal"))
     }
     @Test func everyPhraseExistsInBothLanguages() {
