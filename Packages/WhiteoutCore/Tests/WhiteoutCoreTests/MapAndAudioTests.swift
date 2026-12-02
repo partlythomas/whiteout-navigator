@@ -166,6 +166,7 @@ private func tmpDir() -> URL {
     }
     @Test func everyToneCueHasASpec() {
         let cues: [Cue] = [.guidanceStarted, .guidanceStopped, .turnAround, .onCourseTick, .backOnCourse,
+                           .standingStill,
                            .directionUnreliable, .signalLost, .signalRestored, .lowAccuracy, .arrived]
         for c in cues { #expect(ToneSynth.spec(for: c) != nil) }
         #expect(ToneSynth.spec(for: .speak("x")) == nil)

@@ -37,9 +37,10 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 19. Implement `LocationService`: `CLLocationManager` with best accuracy, no distance filter, background updates on, no automatic pausing, heading updates with filter 5°, suppressed calibration prompt; expose an `AsyncStream<Sample>` merging the latest location and heading. (§8; R3.3, R5.2)
 - [x] 20. Add the 1-second watchdog task that emits a no-new-fix sample so signal loss is detected without updates. (§8; R7.1)
 - [x] 21. Implement the permission flow: ask When In Use, then Always, on the first guidance start; show an explanation screen with a button to Settings when denied. (§8; R10.2, R10.3)
-- [x] 22. Implement `BatteryMonitor` that reads the battery level for the guidance screen (no spoken warnings). (§8; R7.4)
+- [x] 22. ~~Battery warnings~~ Removed: the app neither speaks nor shows the battery level. (R7.4)
 - [x] 23. Implement the headset controls with `MPRemoteCommandCenter`: a single toggle-play press → "Say direction", two presses within 1.0 s → stop guidance. Set the `MPNowPlayingInfoCenter` entry when guidance starts. Unit test the double-press timing logic with an injected clock. (§8; R3.5, R5.3)
 - [x] 24. Implement the `GuidanceController` (`@MainActor`) that connects `LocationService` → `GuidanceEngine` → `CueScheduler`/`SpeechAnnouncer`; start plays `guidanceStarted`, stop plays `guidanceStopped`, arrival ends guidance automatically. Add a debug Simulate mode that uses `SampleReplay`. (§1, §6; R3.1, R3.2, R3.5, R6.3)
+- [x] 24a. Add the optional standing-still signal: `stillSignalEnabled` and `stillSignalSeconds` settings (old settings files still load), engine cue `standingStill`, its tone, a settings toggle with interval picker, and a Test sounds entry. (§4, §6, §7; R5.5, R8.5)
 
 ## Phase F: Offline maps
 
@@ -54,7 +55,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 30. Build `MapScreen`: bottom panel with distance and bearing to the Target, "Start Guidance", "Clear Target", links to Offline maps and Settings; banner when no area is downloaded; warning for a Target outside downloaded areas while offline; persist and restore the Target. (§10; R1.2, R1.3, R1.5, R1.6, R2.5)
 - [x] 30a. Add the locate button (follow, follow with heading, off) and ask When In Use on its first tap. (§8, §10; R1.7, R10.2)
 - [x] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and 20 000-tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
-- [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, battery, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
+- [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
 - [x] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)
 - [x] 34. Build `SafetyNoticeView` shown on first launch until accepted, and an About screen with the map attribution text. (§9, §10; R7.5)
 

@@ -10,6 +10,7 @@ struct TestSoundsScreen: View {
         ("Turn left, large", .turn(.left, .large)), ("Turn right, small", .turn(.right, .small)),
         ("Turn right, medium", .turn(.right, .medium)), ("Turn right, large", .turn(.right, .large)),
         ("Turn around", .turnAround), ("On course tick", .onCourseTick), ("Back on course", .backOnCourse),
+        ("Standing still", .standingStill),
         ("Arrived", .arrived), ("Signal lost", .signalLost), ("Signal restored", .signalRestored),
         ("Low accuracy", .lowAccuracy), ("Direction unreliable", .directionUnreliable),
         ("Guidance started", .guidanceStarted), ("Guidance stopped", .guidanceStopped),

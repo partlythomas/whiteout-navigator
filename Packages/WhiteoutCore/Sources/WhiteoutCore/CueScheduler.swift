@@ -14,7 +14,7 @@ public struct CueScheduler {
         case .signalLost, .signalRestored, .lowAccuracy, .arrived, .directionUnreliable,
              .guidanceStarted, .guidanceStopped: return .safety
         case .turn, .turnAround, .backOnCourse: return .turn
-        case .onCourseTick: return .tick
+        case .onCourseTick, .standingStill: return .tick
         case .speak: return .speech
         }
     }

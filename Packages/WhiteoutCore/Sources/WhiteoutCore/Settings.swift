@@ -4,6 +4,7 @@ public enum CueStyle: String, Codable, Equatable, Sendable { case tones, speech 
 
 public struct GuidanceSettings: Codable, Equatable, Sendable {
     public static let announceChoices = [100, 200, 500]
+    public static let stillIntervalChoices = [5, 10, 15, 30, 60]
 
     public var deadBandDegrees: Double = 10        // 5...30
     public var arrivalRadiusMetres: Double = 25    // 10...100
@@ -11,6 +12,9 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     public var cueStyle: CueStyle = .tones
     public var cueVolume: Double = 0.8             // 0...1
     public var speechLanguage: String? = nil       // nil = system language
+    /// Periodic signal while standing still (R5.5). Off by default.
+    public var stillSignalEnabled = false
+    public var stillSignalSeconds = 15             // one of stillIntervalChoices
 
     public init() {}
 
@@ -23,6 +27,40 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
         if let d = distanceAnnounceMetres {
             s.distanceAnnounceMetres = Self.announceChoices.min { abs($0 - d) < abs($1 - d) }
         }
+        let t = stillSignalSeconds
+        s.stillSignalSeconds = Self.stillIntervalChoices.min { abs($0 - t) < abs($1 - t) }!
         return s
+    }
+
+    // Missing keys (settings saved by an older version) fall back to defaults.
+    private enum CodingKeys: String, CodingKey {
+        case deadBandDegrees, arrivalRadiusMetres, distanceAnnounceMetres, cueStyle, cueVolume,
+             speechLanguage, stillSignalEnabled, stillSignalSeconds
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = GuidanceSettings()
+        deadBandDegrees = try c.decodeIfPresent(Double.self, forKey: .deadBandDegrees) ?? d.deadBandDegrees
+        arrivalRadiusMetres = try c.decodeIfPresent(Double.self, forKey: .arrivalRadiusMetres) ?? d.arrivalRadiusMetres
+        distanceAnnounceMetres = c.contains(.distanceAnnounceMetres)
+            ? try c.decodeIfPresent(Int.self, forKey: .distanceAnnounceMetres) : d.distanceAnnounceMetres
+        cueStyle = try c.decodeIfPresent(CueStyle.self, forKey: .cueStyle) ?? d.cueStyle
+        cueVolume = try c.decodeIfPresent(Double.self, forKey: .cueVolume) ?? d.cueVolume
+        speechLanguage = try c.decodeIfPresent(String.self, forKey: .speechLanguage)
+        stillSignalEnabled = try c.decodeIfPresent(Bool.self, forKey: .stillSignalEnabled) ?? d.stillSignalEnabled
+        stillSignalSeconds = try c.decodeIfPresent(Int.self, forKey: .stillSignalSeconds) ?? d.stillSignalSeconds
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deadBandDegrees, forKey: .deadBandDegrees)
+        try c.encode(arrivalRadiusMetres, forKey: .arrivalRadiusMetres)
+        try c.encode(distanceAnnounceMetres, forKey: .distanceAnnounceMetres)
+        try c.encode(cueStyle, forKey: .cueStyle)
+        try c.encode(cueVolume, forKey: .cueVolume)
+        try c.encodeIfPresent(speechLanguage, forKey: .speechLanguage)
+        try c.encode(stillSignalEnabled, forKey: .stillSignalEnabled)
+        try c.encode(stillSignalSeconds, forKey: .stillSignalSeconds)
     }
 }

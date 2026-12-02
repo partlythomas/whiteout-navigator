@@ -2,15 +2,6 @@ import UIKit
 import MediaPlayer
 import WhiteoutCore
 
-/// Battery level for the guidance screen. No spoken warnings.
-final class BatteryMonitor {
-    var level: Double { Double(UIDevice.current.batteryLevel) }
-
-    func start() { UIDevice.current.isBatteryMonitoringEnabled = true }
-
-    func stop() { UIDevice.current.isBatteryMonitoringEnabled = false }
-}
-
 /// Headset button: one press says the direction, two quick presses stop guidance (R3.5, R5.3).
 final class HeadsetControls {
     var onAction: ((HeadsetPressDetector.Action) -> Void)?

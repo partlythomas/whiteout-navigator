@@ -79,6 +79,7 @@ Acceptance criteria:
 2. WHILE the speed is below 0.5 m/s, THE app SHALL use the compass heading corrected to true north, and SHALL assume the phone's top edge points in the direction the skier faces.
 3. WHEN the user taps the "Say direction" control (or a double-tap on a connected headset button), THE app SHALL speak the course error and distance aloud, for example "Turn left, 20 degrees, 340 metres".
 4. IF the compass accuracy is poor or uncalibrated while using it, THEN THE app SHALL play a "direction unreliable" Cue and SHALL NOT play left/right Cues based on the compass.
+5. WHERE the "Signal when standing still" setting is on (default off), WHILE the speed is below 0.5 m/s, THE app SHALL play a distinct "standing still" Cue once per configured interval (5, 10, 15, 30 or 60 s; default 15 s). The first Cue SHALL play one interval after the skier stops, and moving again SHALL reset the timer. The Cue SHALL play even when the compass is unreliable.
 
 ### R6. Arrival and progress
 
@@ -98,7 +99,7 @@ Acceptance criteria:
 1. IF no GPS fix has been received for 15 seconds while guidance is active, THEN THE app SHALL play a "signal lost" Cue and SHALL stop course Cues until a fix returns.
 2. WHEN the GPS fix returns, THE app SHALL play a "signal restored" Cue.
 3. IF the horizontal accuracy is worse than 50 m, THEN THE app SHALL play a "low accuracy" warning once per minute until accuracy improves.
-4. THE app SHALL NOT speak battery warnings; the battery level is shown on the guidance screen only.
+4. THE app SHALL NOT speak or show the battery level.
 5. THE app SHALL show a first-launch notice stating that it is a navigation aid, not a replacement for a map, compass, training or avalanche safety equipment.
 
 ### R8. Audio behaviour and settings

@@ -10,6 +10,7 @@ public enum Cue: Equatable, Sendable {
     case turn(Side, Urgency)
     case turnAround
     case onCourseTick, backOnCourse
+    case standingStill
     case directionUnreliable
     case signalLost, signalRestored, lowAccuracy
     case arrived

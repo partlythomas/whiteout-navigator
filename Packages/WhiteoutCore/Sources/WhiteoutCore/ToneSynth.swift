@@ -52,6 +52,9 @@ public enum ToneSynth {
             return ToneSpec(pan: 0, segments: [ToneSegment(400, 300, millis: 600, gap: 150),
                                                ToneSegment(400, 300, millis: 600)])
         case .onCourseTick: return ToneSpec(pan: 0, segments: [ToneSegment(500, millis: 40, gain: 0.3)])
+        case .standingStill:     // two soft low notes, unlike any course cue
+            return ToneSpec(pan: 0, segments: [ToneSegment(440, millis: 120, gap: 120, gain: 0.6),
+                                               ToneSegment(330, millis: 180, gain: 0.6)])
         case .backOnCourse: return ToneSpec(pan: 0, segments: [ToneSegment(700, 1000, millis: 250)])
         case .arrived:
             return ToneSpec(pan: 0, segments: [ToneSegment(800, millis: 200, gap: 60),

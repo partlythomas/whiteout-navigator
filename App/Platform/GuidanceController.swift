@@ -10,7 +10,6 @@ final class GuidanceController: ObservableObject {
         var bearing: Double?
         var error: Double?
         var accuracy: Double?
-        var battery: Double = -1
         var status = ""
     }
 
@@ -27,7 +26,6 @@ final class GuidanceController: ObservableObject {
     private var settings = GuidanceSettings()
     private var lastSample: Sample?
     private var tasks: [Task<Void, Never>] = []
-    private let battery = BatteryMonitor()
     private let headset = HeadsetControls()
     private var finishing = false
 
@@ -60,7 +58,6 @@ final class GuidanceController: ObservableObject {
             }
         }
         headset.start()
-        battery.start()
         submit(.guidanceStarted)
 
         if let sim = simulated {
@@ -96,7 +93,6 @@ final class GuidanceController: ObservableObject {
         tasks.removeAll()
         location.stop()
         headset.stop()
-        battery.stop()
         isActive = false
         speech.stop()
         if announce, let spec = ToneSynth.spec(for: .guidanceStopped) {
@@ -123,7 +119,6 @@ final class GuidanceController: ObservableObject {
         guard isActive, let t = target else { return }
         lastSample = s
         var d = display
-        d.battery = battery.level
         d.accuracy = s.position == nil ? nil : s.horizontalAccuracy
         if let p = s.position {
             d.distance = Geo.distance(p, t)

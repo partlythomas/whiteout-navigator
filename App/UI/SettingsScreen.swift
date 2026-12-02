@@ -21,6 +21,18 @@ struct SettingsScreen: View {
                     Text("Off").tag(0); Text("100 m").tag(100); Text("200 m").tag(200); Text("500 m").tag(500)
                 }
             }
+            Section {
+                Toggle("Signal when standing still", isOn: $env.settings.stillSignalEnabled)
+                if env.settings.stillSignalEnabled {
+                    Picker("Every", selection: $env.settings.stillSignalSeconds) {
+                        ForEach(GuidanceSettings.stillIntervalChoices, id: \.self) { Text("\($0) s").tag($0) }
+                    }
+                }
+            } header: {
+                Text("Standing still")
+            } footer: {
+                Text("Plays two soft low notes while you stand still, so you know guidance is still running.")
+            }
             Section("Sound") {
                 Picker("Cue style", selection: $env.settings.cueStyle) {
                     Text("Tones").tag(CueStyle.tones); Text("Speech").tag(CueStyle.speech)

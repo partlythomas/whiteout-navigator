@@ -204,3 +204,66 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(e.describe(noFix(0), target: target) == .speak("No GPS signal"))
     }
 }
+
+// Covers: R5.5, R8.5
+@Suite struct StillSignalTests {
+    private func still(_ t: Double, speed: Double = 0) -> Sample {
+        Sample(time: at(t), position: start, speed: speed, compassHeading: 0, compassAccuracy: 5)
+    }
+    private func on(_ seconds: Int) -> GuidanceSettings {
+        var s = GuidanceSettings(); s.stillSignalEnabled = true; s.stillSignalSeconds = seconds; return s
+    }
+    private func count(_ samples: [Sample], _ s: GuidanceSettings) -> [Double] {
+        var e = GuidanceEngine()
+        var out: [Double] = []
+        for x in samples where e.process(x, target: target, settings: s).contains(.standingStill) {
+            out.append(x.time.timeIntervalSince(t0))
+        }
+        return out
+    }
+    @Test func offByDefault() {
+        #expect(count((0...40).map { still(Double($0)) }, GuidanceSettings()).isEmpty)
+    }
+    @Test func firesEveryInterval() {
+        #expect(count((0...35).map { still(Double($0)) }, on(10)) == [10, 20, 30])
+    }
+    @Test func otherInterval() {
+        #expect(count((0...65).map { still(Double($0)) }, on(30)) == [30, 60])
+    }
+    @Test func movingResetsTheTimer() {
+        var xs = (0...8).map { still(Double($0)) }
+        xs.append(still(9, speed: 2))                       // starts moving
+        xs += (10...25).map { still(Double($0)) }           // stops again at 10 s
+        #expect(count(xs, on(10)) == [20])
+    }
+    @Test func unknownSpeedIsNotStill() {
+        #expect(count((0...30).map { still(Double($0), speed: -1) }, on(5)).isEmpty)
+    }
+    @Test func worksWithoutCompass() {
+        var e = GuidanceEngine()
+        var got = false
+        for t in 0...10 {
+            let s = Sample(time: at(Double(t)), position: start, speed: 0)
+            got = got || e.process(s, target: target, settings: on(5)).contains(.standingStill)
+        }
+        #expect(got)
+    }
+    @Test func intervalClampedToChoices() {
+        var s = GuidanceSettings(); s.stillSignalSeconds = 22
+        #expect(s.clamped().stillSignalSeconds == 15 || s.clamped().stillSignalSeconds == 30)
+        s.stillSignalSeconds = 500
+        #expect(s.clamped().stillSignalSeconds == 60)
+    }
+    @Test func oldSettingsFileStillLoads() throws {
+        let old = #"{"deadBandDegrees":15,"arrivalRadiusMetres":25,"distanceAnnounceMetres":null,"cueStyle":"tones","cueVolume":0.5}"#
+        let s = try JSONDecoder().decode(GuidanceSettings.self, from: Data(old.utf8))
+        #expect(s.deadBandDegrees == 15 && s.cueVolume == 0.5)
+        #expect(s.distanceAnnounceMetres == nil)
+        #expect(!s.stillSignalEnabled && s.stillSignalSeconds == 15)
+    }
+    @Test func roundTripKeepsAnnounceOff() throws {
+        var s = GuidanceSettings(); s.distanceAnnounceMetres = nil; s.stillSignalEnabled = true; s.stillSignalSeconds = 30
+        let back = try JSONDecoder().decode(GuidanceSettings.self, from: JSONEncoder().encode(s))
+        #expect(back == s)
+    }
+}

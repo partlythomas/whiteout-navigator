@@ -22,6 +22,8 @@ public struct GuidanceEngine {
     private var lastTick: Date?
     private var smoothX: Double?
     private var smoothY = 0.0
+    private var stillSince: Date?
+    private var lastStill: Date?
     public private(set) var arrived = false
 
     public init() {}
@@ -71,6 +73,19 @@ public struct GuidanceEngine {
             }
             if lastBucket == nil || bucket < lastBucket! { lastBucket = bucket }
             else if bucket > lastBucket! + 1 { lastBucket = bucket } // moved away: re-arm
+        }
+
+        // 4b. Standing-still signal (R5.5): first after one interval of standing, then every interval.
+        if s.speed >= 0, s.speed < Self.minCourseSpeed {
+            if stillSince == nil { stillSince = now }
+            if settings.stillSignalEnabled,
+               Self.due(lastStill ?? stillSince, now, Double(settings.stillSignalSeconds)) {
+                lastStill = now
+                cues.append(.standingStill)
+            }
+        } else {
+            stillSince = nil
+            lastStill = nil
         }
 
         // 5. Heading source (R5)

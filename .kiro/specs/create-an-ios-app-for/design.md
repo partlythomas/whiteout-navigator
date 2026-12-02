@@ -6,8 +6,8 @@ A greenfield SwiftUI app (iOS 17+, iPhone, Swift 5.9+, no third-party runtime de
 
 ```
  CLLocationManager ─┐                       ┌─> CueScheduler ─> AudioEngine (stereo tones)
- Heading (compass) ─┼─> GuidanceEngine ─────┤
- Battery monitor  ──┘   (pure core)         └─> SpeechAnnouncer (AVSpeechSynthesizer)
+ Heading (compass) ─┴─> GuidanceEngine ─────┤
+                        (pure core)         └─> SpeechAnnouncer (AVSpeechSynthesizer)
 
  MapScreen (SwiftUI + MapKit) ─ sets ─> TargetStore (persisted)
  OfflineTileStore (MBTiles-like files) ─ serves ─> MKTileOverlay subclass
@@ -39,7 +39,7 @@ WhiteoutNavigator/
     LocationService.swift     CLLocationManager wrapper -> AsyncStream<Sample>
     AudioCueEngine.swift      AVAudioEngine, tone synthesis, panning
     SpeechAnnouncer.swift     AVSpeechSynthesizer
-    BatteryMonitor.swift      UIDevice battery level stream
+    DeviceInputs.swift        headset controls (MPRemoteCommandCenter)
     Persistence.swift         JSON store
   Maps/
     OfflineTileStore.swift    tile files on disk, path scheme z/x/y.png
@@ -80,10 +80,11 @@ enum Cue: Equatable {
     case turn(Side, Urgency)
     case turnAround
     case onCourseTick, backOnCourse
+    case standingStill               // optional, R5.5
     case directionUnreliable
     case signalLost, signalRestored, lowAccuracy
     case arrived
-    case speak(String)               // distance announcements, "say direction", battery
+    case speak(String)               // distance announcements, "say direction"
 }
 
 struct GuidanceSettings: Codable {
@@ -93,6 +94,8 @@ struct GuidanceSettings: Codable {
     var cueStyle: CueStyle = .tones          // .tones | .speech
     var cueVolume = 0.8
     var speechLanguage: String? = nil        // nil = system
+    var stillSignalEnabled = false           // R5.5
+    var stillSignalSeconds = 15              // 5, 10, 15, 30, 60
 }
 ```
 
@@ -113,13 +116,14 @@ Per sample, in order:
 2. **Accuracy (R7.3):** if `horizontalAccuracy > 50`, emit `.lowAccuracy` at most once per 60 s. Course cues still continue only if accuracy ≤ 50; otherwise return after the warning.
 3. **Arrival (R6.2, R6.3):** if `distance ≤ arrivalRadius`, emit `.arrived`, `.speak("Target reached")`, mark `arrived`, return. The caller stops guidance.
 4. **Distance announcements (R6.1):** compute `bucket = floor(distance / interval)`. When `bucket` is lower than `lastAnnouncedDistanceBucket`, emit `.speak("<n> metres")` (rounded to the interval) and update the bucket. First sample sets the bucket without speaking.
-5. **Heading choice (R5):** if `speed ≥ 0.5` and `course != nil` use `course`; else if `compassAccuracy` is valid and ≤ 25° use `compassHeading`; else emit `.directionUnreliable` (at most once every 30 s) and return.
-6. **Course error (R4):** `e = courseError(heading, bearing)`; `a = |e|`.
+5. **Standing still (R5.5):** when `0 ≤ speed < 0.5` and `stillSignalEnabled`, emit `.standingStill` once `stillSignalSeconds` have passed since the skier stopped (or since the last one). Any speed ≥ 0.5 resets the timer. This runs before the heading check, so it also plays when the compass is unreliable.
+6. **Heading choice (R5):** if `speed ≥ 0.5` and `course != nil` use `course`; else if `compassAccuracy` is valid and ≤ 25° use `compassHeading`; else emit `.directionUnreliable` (at most once every 30 s) and return.
+7. **Course error (R4):** `e = courseError(heading, bearing)`; `a = |e|`.
    - `a > 150`: emit `.turnAround` (repeat every 3 s).
    - `a > deadBand`: urgency = small (<30), medium (<60), large (≥60). Emit `.turn(side, urgency)` when `now - lastTurnCueTime ≥ interval(urgency)`; intervals: small 2.5 s, medium 1.5 s, large 0.8 s. `inDeadBand = false`.
    - `a ≤ deadBand`: if previously outside, emit `.backOnCourse` once. Otherwise emit `.onCourseTick` if `now - lastTickTime ≥ 10 s`.
    - Hysteresis: re-entering the dead band requires `a ≤ deadBand − 2°`; leaving requires `a > deadBand`. This stops flapping at the edge.
-7. **Smoothing:** the course error input is smoothed with a short exponential filter (α = 0.5) on the unit vector of the heading to avoid wrap-around artefacts. Samples at 1 Hz are enough; the engine is also called by the heading stream at up to 5 Hz, and the interval limits above prevent over-triggering.
+8. **Smoothing:** the course error input is smoothed with a short exponential filter (α = 0.5) on the unit vector of the heading to avoid wrap-around artefacts. Samples at 1 Hz are enough; the engine is also called by the heading stream at up to 5 Hz, and the interval limits above prevent over-triggering.
 
 "Say direction" (R5.3) calls `engine.describe(...)`, which returns `.speak("Turn left, 20 degrees, 340 metres")`, `"On course, 340 metres"`, etc., independent of the dead band cooldowns.
 
@@ -140,6 +144,7 @@ Per sample, in order:
 | turn right, large | +1 | 1000 | 3 beeps 100 ms, gap 60, then click |
 | turn around | 0 | 400→300 sweep | 600 ms down-sweep, twice |
 | on-course tick | 0 | 500 | 40 ms, 30% volume |
+| standing still | 0 | 440 then 330 | 120 ms, gap 120, 180 ms, 60% volume |
 | back on course | 0 | 700→1000 | 250 ms up-sweep |
 | arrived | 0 | 800/1000/1200 | 3 rising notes |
 | signal lost | 0 | 300 | 3 low 300 ms beeps |
@@ -163,7 +168,7 @@ Per sample, in order:
 - Samples are merged into a `Sample` by a small combiner: latest location + latest heading, emitted on each location update and on heading changes.
 - A watchdog `Task` ticks every second; it feeds a "no new fix" sample so signal-loss (15 s) is detected even when no updates arrive.
 - The app disables the idle timer only while the guidance screen is visible and keeps running with the screen locked (`audio` + `location` background modes). The guidance engine runs from the location callback, which continues in the background.
-- Battery (R7.4): `UIDevice.isBatteryMonitoringEnabled = true` while guiding; the level is shown on the guidance screen. No spoken warnings.
+- Battery (R7.4): the app neither reads, speaks nor shows the battery level.
 - Quick stop (R3.5): `MPRemoteCommandCenter` `togglePlayPauseCommand`/`pauseCommand` handlers; two presses within 1.0 s stop guidance. `togglePlayPause` single press triggers "Say direction" (R5.3). This needs an active `MPNowPlayingInfoCenter` entry (title "Whiteout Navigator guidance") which is set when guidance starts.
 
 Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. The audio engine is stopped between cues when the gap is > 5 s and restarted before the next cue (`engine.start()` is cheap, ~10 ms). Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).

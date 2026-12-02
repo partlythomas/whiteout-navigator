@@ -56,7 +56,6 @@ struct GuidanceScreen: View {
     private func infoText(_ d: GuidanceController.Display) -> String {
         let b = d.bearing.map { String(format: "Bearing %03d°", Int($0.rounded()) % 360) } ?? "Bearing -"
         let a = d.accuracy.map { "GPS ±\(Int($0)) m" } ?? "No GPS"
-        let bat = d.battery >= 0 ? "Battery \(Int(d.battery * 100))%" : ""
-        return [b, a, bat].filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        return "\(b)  ·  \(a)"
     }
 }
