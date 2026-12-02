@@ -15,3 +15,15 @@ swift test
 ```
 
 If the command line tools block the SwiftPM sandbox, use `swift test --disable-sandbox`. With only the Command Line Tools installed, tests use Swift Testing (`import Testing`), because XCTest needs full Xcode.
+
+## Build the iOS app
+
+The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen) and is also committed.
+
+```
+xcodegen generate
+xcodebuild -project WhiteoutNavigator.xcodeproj -scheme WhiteoutNavigator \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
+```
+
+Or open `WhiteoutNavigator.xcodeproj` in Xcode and press Run. Background location and audio need a real device for the full test (see `tasks.md`, task 37).

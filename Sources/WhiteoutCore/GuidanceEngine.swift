@@ -140,7 +140,7 @@ public struct GuidanceEngine {
 
     // MARK: helpers
 
-    static func heading(for s: Sample) -> Double? {
+    public static func heading(for s: Sample) -> Double? {
         if s.speed >= minCourseSpeed, let c = s.course, c >= 0 { return c }
         if let h = s.compassHeading, let acc = s.compassAccuracy, acc >= 0, acc <= maxCompassError {
             return h

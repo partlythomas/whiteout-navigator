@@ -1,0 +1,58 @@
+name: WhiteoutNavigator
+options:
+  bundleIdPrefix: com.partlythomas
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  WhiteoutCore:
+    path: .
+schemes:
+  WhiteoutNavigator:
+    build:
+      targets:
+        WhiteoutNavigator: all
+    test:
+      targets: [WhiteoutNavigatorTests]
+targets:
+  WhiteoutNavigatorTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: WhiteoutNavigator
+      - package: WhiteoutCore
+        product: WhiteoutCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+  WhiteoutNavigator:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+    dependencies:
+      - package: WhiteoutCore
+        product: WhiteoutCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Whiteout Navigator
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, audio]
+        NSLocationWhenInUseUsageDescription: Whiteout Navigator uses your position to tell you which way to turn toward your target.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Guidance must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.partlythomas.whiteoutnavigator
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_ALLOWED: NO

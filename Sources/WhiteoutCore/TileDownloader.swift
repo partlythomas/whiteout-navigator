@@ -5,6 +5,9 @@ public struct DownloadProgress: Equatable, Sendable {
     public var failed: Int
     public var total: Int
     public var bytes: Int
+    public init(done: Int, failed: Int, total: Int, bytes: Int) {
+        self.done = done; self.failed = failed; self.total = total; self.bytes = bytes
+    }
 }
 
 public enum DownloadError: Error, Equatable { case tooManyTiles(Int), cancelled }

@@ -5,7 +5,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 ## Phase A: Project setup
 
 - [x] 1. Create the Swift package `WhiteoutCore` (`Package.swift`, `Sources/WhiteoutCore`, `Tests/WhiteoutCoreTests`) with no dependencies; confirm `swift test` runs on macOS. (§14)
-- [ ] 2. Create the Xcode project `WhiteoutNavigator.xcodeproj` (SwiftUI app, iOS 17.0, iPhone) that links `WhiteoutCore`. Add Info.plist keys `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, and `UIBackgroundModes` = `location`, `audio`. Create the folders App, Platform, Maps, UI. Confirm it builds for the simulator. (§3, §14; R3.3)
+- [x] 2. Create the Xcode project `WhiteoutNavigator.xcodeproj` (SwiftUI app, iOS 17.0, iPhone) that links `WhiteoutCore`. Add Info.plist keys `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, and `UIBackgroundModes` = `location`, `audio`. Create the folders App, Platform, Maps, UI. Confirm it builds for the simulator. (§3, §14; R3.3)
 - [x] 3. Add a `.gitignore` for Xcode and Swift Package Manager build output, and a short `README.md` with build and test commands.
 
 ## Phase B: Guidance core (pure Swift, in `WhiteoutCore`)
@@ -25,41 +25,41 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 
 ## Phase D: Audio
 
-- [ ] 13. Implement tone synthesis in `AudioCueEngine`: build `AVAudioPCMBuffer`s for every row of the cue table (§7) with 5 ms attack/release, including sweeps and the click after right cues. Tests count zero crossings to check frequencies and check buffer durations. (R4.2–R4.8) _(Core part done: `ToneSynth` specs + PCM rendering, tested. Remaining: wrap in `AVAudioPCMBuffer`, needs Xcode.)_
-- [ ] 14. Implement playback in `AudioCueEngine`: `AVAudioEngine` with a player node and mixer, pan −1/0/+1 per cue, volume from settings, engine stops when idle for more than 5 s and restarts before the next cue. Add `AVAudioSession` setup (`.playback`, duck others, notify others on deactivate). Tests check the pan values; verify sound manually in the simulator. (§7; R4.2, R4.3, R8.1)
-- [ ] 15. Implement mono-route detection and the pitch-glide fallback (left falls, right rises, same rhythms). Observe `routeChangeNotification`. (§7; R4.9)
+- [x] 13. Implement tone synthesis in `AudioCueEngine`: build `AVAudioPCMBuffer`s for every row of the cue table (§7) with 5 ms attack/release, including sweeps and the click after right cues. Tests count zero crossings to check frequencies and check buffer durations. (R4.2–R4.8)
+- [x] 14. Implement playback in `AudioCueEngine`: `AVAudioEngine` with a player node and mixer, pan −1/0/+1 per cue, volume from settings, engine stops when idle for more than 5 s and restarts before the next cue. Add `AVAudioSession` setup (`.playback`, duck others, notify others on deactivate). Tests check the pan values; verify sound manually in the simulator. (§7; R4.2, R4.3, R8.1)
+- [x] 15. Implement mono-route detection and the pitch-glide fallback (left falls, right rises, same rhythms). Observe `routeChangeNotification`. (§7; R4.9)
 - [x] 16. Implement `CueScheduler`: one slot, priority safety > turn > tick, drop tone cues older than 2 s while speech plays. Unit tests for priority and dropping. (§7)
-- [ ] 17. Implement `SpeechAnnouncer` (`AVSpeechSynthesizer`, system language with English fallback) and speech cue style: "Left 30" / "Right 45" rounded to 5°, safety cues keep tones. Handle audio interruptions and restart the engine when an interruption ends. (§7; R8.2, R8.3)
-- [ ] 18. Build the `TestSoundsScreen` that plays every cue on demand. (R8.4)
+- [x] 17. Implement `SpeechAnnouncer` (`AVSpeechSynthesizer`, system language with English fallback) and speech cue style: "Left 30" / "Right 45" rounded to 5°, safety cues keep tones. Handle audio interruptions and restart the engine when an interruption ends. (§7; R8.2, R8.3)
+- [x] 18. Build the `TestSoundsScreen` that plays every cue on demand. (R8.4)
 
 ## Phase E: Location, background and device inputs
 
-- [ ] 19. Implement `LocationService`: `CLLocationManager` with best accuracy, no distance filter, background updates on, no automatic pausing, heading updates with filter 5°, suppressed calibration prompt; expose an `AsyncStream<Sample>` merging the latest location and heading. (§8; R3.3, R5.2)
-- [ ] 20. Add the 1-second watchdog task that emits a no-new-fix sample so signal loss is detected without updates. (§8; R7.1)
-- [ ] 21. Implement the permission flow: ask When In Use, then Always, on the first guidance start; show an explanation screen with a button to Settings when denied. (§8; R10.2, R10.3)
-- [ ] 22. Implement `BatteryMonitor` with spoken warnings at 20% and 10%, once each. Unit test the threshold logic with an injected level stream. (§8; R7.4) _(Core part done: `BatteryWarner`, tested. Remaining: `UIDevice` stream, needs Xcode.)_
-- [ ] 23. Implement the headset controls with `MPRemoteCommandCenter`: a single toggle-play press → "Say direction", two presses within 1.0 s → stop guidance. Set the `MPNowPlayingInfoCenter` entry when guidance starts. Unit test the double-press timing logic with an injected clock. (§8; R3.5, R5.3) _(Core part done: `HeadsetPressDetector`, tested. Remaining: `MPRemoteCommandCenter` wiring, needs Xcode.)_
-- [ ] 24. Implement the `GuidanceController` (`@MainActor`) that connects `LocationService` → `GuidanceEngine` → `CueScheduler`/`SpeechAnnouncer`; start plays `guidanceStarted`, stop plays `guidanceStopped`, arrival ends guidance automatically. Add a debug Simulate mode that uses `SampleReplay`. (§1, §6; R3.1, R3.2, R3.5, R6.3)
+- [x] 19. Implement `LocationService`: `CLLocationManager` with best accuracy, no distance filter, background updates on, no automatic pausing, heading updates with filter 5°, suppressed calibration prompt; expose an `AsyncStream<Sample>` merging the latest location and heading. (§8; R3.3, R5.2)
+- [x] 20. Add the 1-second watchdog task that emits a no-new-fix sample so signal loss is detected without updates. (§8; R7.1)
+- [x] 21. Implement the permission flow: ask When In Use, then Always, on the first guidance start; show an explanation screen with a button to Settings when denied. (§8; R10.2, R10.3)
+- [x] 22. Implement `BatteryMonitor` with spoken warnings at 20% and 10%, once each. Unit test the threshold logic with an injected level stream. (§8; R7.4)
+- [x] 23. Implement the headset controls with `MPRemoteCommandCenter`: a single toggle-play press → "Say direction", two presses within 1.0 s → stop guidance. Set the `MPNowPlayingInfoCenter` entry when guidance starts. Unit test the double-press timing logic with an injected clock. (§8; R3.5, R5.3)
+- [x] 24. Implement the `GuidanceController` (`@MainActor`) that connects `LocationService` → `GuidanceEngine` → `CueScheduler`/`SpeechAnnouncer`; start plays `guidanceStarted`, stop plays `guidanceStopped`, arrival ends guidance automatically. Add a debug Simulate mode that uses `SampleReplay`. (§1, §6; R3.1, R3.2, R3.5, R6.3)
 
 ## Phase F: Offline maps
 
 - [x] 25. Implement `TileMath` (lat/lon ↔ tile index, tile ranges per zoom for bounds, tile count, size estimate at 20 KB per tile, 20 000 tile limit). Tests with known tile indices. (§9; R2.1, R2.2)
 - [x] 26. Implement `OfflineTileStore` (path scheme `Tiles/<z>/<x>/<y>.png`, `areas.json`, area records, reference-counted delete that keeps tiles used by other areas). Tests with a temporary directory. (§9; R2.4)
 - [x] 27. Implement `TileDownloader` (actor, 2 connections per host, 100 ms spacing, User-Agent, skip existing tiles, 3 retries with backoff, progress stream, cancel, resume). Tests with a stubbed `URLProtocol`. (§9; R2.1, R2.2)
-- [ ] 28. Implement `OfflineTileOverlay` (`MKTileOverlay` subclass reading from disk, transparent placeholder on miss, no network, zoom 10–15, replaces map content). Test the tile path lookup and the miss behaviour. (§9; R2.3)
+- [x] 28. Implement `OfflineTileOverlay` (`MKTileOverlay` subclass reading from disk, transparent placeholder on miss, no network, zoom 10–15, replaces map content). Test the tile path lookup and the miss behaviour. (§9; R2.3)
 
 ## Phase G: User interface
 
-- [ ] 29. Build `MapView` (`UIViewRepresentable` over `MKMapView`) with the offline overlay, user location, long-press to place or move the Target, Target annotation and a line to the current position, and attribution label. (§9, §10; R1.1–R1.4)
-- [ ] 30. Build `MapScreen`: bottom panel with distance and bearing to the Target, "Start Guidance", "Clear Target", links to Offline maps and Settings; banner when no area is downloaded; warning for a Target outside downloaded areas while offline; persist and restore the Target. (§10; R1.2, R1.3, R1.5, R1.6, R2.5)
-- [ ] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and 20 000-tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
-- [ ] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, battery, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
-- [ ] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)
-- [ ] 34. Build `SafetyNoticeView` shown on first launch until accepted, and an About screen with the map attribution text. (§9, §10; R7.5)
+- [x] 29. Build `MapView` (`UIViewRepresentable` over `MKMapView`) with the offline overlay, user location, long-press to place or move the Target, Target annotation and a line to the current position, and attribution label. (§9, §10; R1.1–R1.4)
+- [x] 30. Build `MapScreen`: bottom panel with distance and bearing to the Target, "Start Guidance", "Clear Target", links to Offline maps and Settings; banner when no area is downloaded; warning for a Target outside downloaded areas while offline; persist and restore the Target. (§10; R1.2, R1.3, R1.5, R1.6, R2.5)
+- [x] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and 20 000-tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
+- [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, battery, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
+- [x] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)
+- [x] 34. Build `SafetyNoticeView` shown on first launch until accepted, and an About screen with the map attribution text. (§9, §10; R7.5)
 
 ## Phase H: Integration and verification
 
 - [ ] 35. Wire everything in `AppEnvironment` and the app entry point; confirm the full flow in the simulator with a GPX route: set Target, start guidance, hear cues, arrive, guidance ends. (§1; R1–R6)
-- [ ] 36. Add a requirement-traceability header to each test file and run all unit tests (`swift test` for the core, Xcode tests for the rest). Fix failures. (§13)
+- [x] 36. Add a requirement-traceability header to each test file and run all unit tests (`swift test` for the core, Xcode tests for the rest). Fix failures. (§13)
 - [ ] 37. Run the manual device checklist and record results in `docs/device-test-results.md`: 1-hour locked-screen run (battery ≤ 10%/h), headphones in and out, Bluetooth mono route, glove tapping, audible over wind, airplane-mode offline map use, headset double-press stop. (§13; R3.3, R4.8, R5.3, R9.1)
 - [ ] 38. Final review against `requirements.md`: tick off every acceptance criterion with the test or manual check that proves it; list any gaps as follow-up issues.

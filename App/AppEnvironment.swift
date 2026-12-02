@@ -1,0 +1,96 @@
+import Foundation
+import Combine
+import WhiteoutCore
+
+/// Wires storage, services and the guidance controller together (design section 3).
+@MainActor
+final class AppEnvironment: ObservableObject {
+    let storage: WhiteoutCore.AppStorage
+    let tileStore: OfflineTileStore
+    let location = LocationService()
+    let controller: GuidanceController
+
+    @Published var target: Coordinate? { didSet { try? storage.target.save(target) } }
+    @Published var settings: GuidanceSettings {
+        didSet { try? storage.settings.save(settings); controller.updateSettings(settings) }
+    }
+    @Published var flags: AppFlags { didSet { try? storage.flags.save(flags) } }
+    @Published var areasVersion = 0
+    @Published var showPermissionDenied = false
+    @Published var downloadProgress: DownloadProgress?
+    @Published var downloadError: String?
+
+    private var downloader: TileDownloader?
+    private var bag = Set<AnyCancellable>()
+
+    init(directory: URL? = nil) {
+        let dir = directory ?? FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("WhiteoutNavigator", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        storage = WhiteoutCore.AppStorage(directory: dir)
+        tileStore = OfflineTileStore(root: dir)
+        controller = GuidanceController(location: location)
+        target = storage.target.load(default: nil)
+        settings = storage.settings.load(default: GuidanceSettings()).clamped()
+        flags = storage.flags.load(default: AppFlags())
+        controller.updateSettings(settings)
+        controller.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
+        location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
+        location.startPassiveIfAllowed()
+    }
+
+    var areas: [OfflineArea] { tileStore.areas() }
+
+    // MARK: guidance
+
+    func startGuidance() {
+        guard let t = target else { return }
+        Task {
+            let ok = await controller.start(target: t, settings: settings)
+            if !ok { showPermissionDenied = true }
+        }
+    }
+
+    func startSimulation() {
+        guard let t = target else { return }
+        Task { _ = await controller.start(target: t, settings: settings,
+                                          simulated: GuidanceController.demoTrack(to: t)) }
+    }
+
+    // MARK: offline areas
+
+    func download(bounds: GeoBounds) {
+        let count = TileMath.count(in: bounds)
+        guard TileMath.isAllowed(tileCount: count) else {
+            downloadError = "Area too big (\(count) tiles, limit \(TileMath.maxTiles)). Zoom in and try again."
+            return
+        }
+        downloadError = nil
+        let name = "Area " + Date().formatted(date: .abbreviated, time: .shortened)
+        let area = OfflineArea(name: name, bounds: bounds, tileCount: count)
+        let d = TileDownloader(store: tileStore)
+        downloader = d
+        downloadProgress = DownloadProgress(done: 0, failed: 0, total: count, bytes: 0)
+        Task {
+            do {
+                _ = try await d.download(area) { p in
+                    Task { @MainActor in self.downloadProgress = p }
+                }
+            } catch DownloadError.cancelled {
+            } catch {
+                downloadError = "Download failed: \(error.localizedDescription)"
+            }
+            downloadProgress = nil
+            downloader = nil
+            areasVersion += 1
+        }
+    }
+
+    func cancelDownload() { Task { await downloader?.cancel() } }
+
+    func delete(_ area: OfflineArea) {
+        try? tileStore.delete(area.id)
+        areasVersion += 1
+    }
+}
