@@ -29,7 +29,10 @@ final class GuidanceController: ObservableObject {
     private let headset = HeadsetControls()
     private var finishing = false
 
-    init(location: LocationService) { self.location = location }
+    init(location: LocationService) {
+        self.location = location
+        speech.onAudioUsed = { [audio] in audio.markNeedsRestart() }
+    }
 
     // MARK: start / stop
 

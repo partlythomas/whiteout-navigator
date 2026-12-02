@@ -22,6 +22,14 @@ final class AudioCueEngine {
                   AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
             Task { @MainActor in self?.restartAfterInterruption() }
         })
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine,
+                                        queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.markNeedsRestart() }
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
+                                        queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.markNeedsRestart() }
+        })
     }
 
     /// True when the output route is mono (Bluetooth hands-free), so pan cannot carry direction (R4.9).
@@ -47,11 +55,22 @@ final class AudioCueEngine {
             engine.connect(player, to: engine.mainMixerNode, format: format)
             configured = true
         }
+        // After speech or an audio configuration change the engine can report "running"
+        // while its output is dead. Restart it cleanly before the next tone.
+        if needsRestart {
+            needsRestart = false
+            player.stop()
+            engine.stop()
+        }
         if !engine.isRunning {
             activateSession()
             try engine.start()
         }
     }
+
+    /// Call when something else (speech) has used the audio session.
+    func markNeedsRestart() { needsRestart = true }
+    private var needsRestart = false
 
     private func restartAfterInterruption() {
         guard configured else { return }
