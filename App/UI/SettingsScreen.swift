@@ -44,6 +44,20 @@ struct SettingsScreen: View {
                 }
             }
             Section {
+                Toggle(env.t("Heading line", "Retningslinje"), isOn: $env.settings.headingLineEnabled)
+                    .accessibilityIdentifier("headingLineToggle")
+                if env.settings.headingLineEnabled {
+                    Picker(env.t("Length", "Lengde"), selection: $env.settings.headingLineMetres) {
+                        ForEach(GuidanceSettings.headingLineChoices, id: \.self) { Text(env.lang.formatDistance(Double($0))).tag($0) }
+                    }
+                }
+            } header: {
+                Text(env.t("Map", "Kart"))
+            } footer: {
+                Text(env.t("Draws a line from your position in the direction you face, with distances and degrees. Use it to aim before you set a target.",
+                           "Tegner en linje fra posisjonen din i retningen du peker, med avstander og grader. Bruk den til å sikte før du setter et mål."))
+            }
+            Section {
                 Toggle(env.t("Signal when standing still", "Signal når du står stille"),
                        isOn: $env.settings.stillSignalEnabled)
                 if env.settings.stillSignalEnabled {

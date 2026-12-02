@@ -28,6 +28,15 @@ public enum Geo {
         return normalize360(atan2(y, x) * 180 / .pi)
     }
 
+    /// The point reached by travelling `metres` from `a` along `bearing` degrees (great circle).
+    public static func destination(from a: Coordinate, bearing: Double, metres: Double) -> Coordinate {
+        let d = metres / earthRadius, b = bearing * .pi / 180
+        let p1 = a.lat * .pi / 180, l1 = a.lon * .pi / 180
+        let p2 = asin(sin(p1) * cos(d) + cos(p1) * sin(d) * cos(b))
+        let l2 = l1 + atan2(sin(b) * sin(d) * cos(p1), cos(d) - sin(p1) * sin(p2))
+        return Coordinate(lat: p2 * 180 / .pi, lon: (l2 * 180 / .pi + 540).truncatingRemainder(dividingBy: 360) - 180)
+    }
+
     /// Signed angle (-180, 180] from heading to bearing. Negative = target on the left.
     public static func courseError(heading: Double, bearing: Double) -> Double {
         var d = (bearing - heading).truncatingRemainder(dividingBy: 360)

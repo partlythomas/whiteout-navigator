@@ -8,7 +8,11 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     @Published private(set) var status: CLAuthorizationStatus
     /// Last known position, also updated while browsing the map (when permission already exists).
     @Published private(set) var lastPosition: Coordinate?
+    /// Direction I face on the map, in degrees from true north: GPS course while moving, else the compass.
+    @Published private(set) var mapHeading: Double?
 
+    /// Above this speed (m/s) the GPS course is trusted over the compass.
+    private static let courseSpeed = 0.5
     private let manager = CLLocationManager()
     private var continuation: AsyncStream<Sample>.Continuation?
     private var lastLocation: CLLocation?
@@ -34,6 +38,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     func startPassiveIfAllowed() {
         guard isAuthorized, !guiding else { return }
         manager.startUpdatingLocation()
+        manager.startUpdatingHeading()
     }
 
     /// Locate button: asks When In Use only if never asked (R10.2). Returns false when denied.
@@ -135,12 +140,21 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         lastLocation = l
         lastUpdate = Date()
         let c = Coordinate(lat: l.coordinate.latitude, lon: l.coordinate.longitude)
-        DispatchQueue.main.async { self.lastPosition = c }
+        let moving = l.speed >= Self.courseSpeed && l.course >= 0
+        DispatchQueue.main.async {
+            self.lastPosition = c
+            if moving { self.mapHeading = l.course }
+        }
         emit()
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {
         lastHeading = h
+        let speed = lastLocation?.speed ?? -1
+        if speed < Self.courseSpeed, h.headingAccuracy >= 0 {
+            let deg = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
+            DispatchQueue.main.async { self.mapHeading = deg }
+        }
         emit()
     }
 

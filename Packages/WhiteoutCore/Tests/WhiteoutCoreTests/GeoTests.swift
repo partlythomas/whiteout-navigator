@@ -1,4 +1,5 @@
 // Covers: R1.2, R4.1
+import Foundation
 import Testing
 @testable import WhiteoutCore
 
@@ -26,5 +27,19 @@ func near(_ a: Double, _ b: Double, _ tol: Double) -> Bool { abs(a - b) <= tol }
         #expect(near(Geo.courseError(heading: 10, bearing: 350), -20, 1e-9))
         #expect(near(Geo.courseError(heading: 0, bearing: 180), 180, 1e-9))
         #expect(near(Geo.courseError(heading: 90, bearing: 90), 0, 1e-9))
+    }
+    @Test func destinationRoundTrip() {
+        let o = Coordinate(lat: 61, lon: 8)
+        for b in [0.0, 45, 90, 180, 270, 359] {
+            let d = Geo.destination(from: o, bearing: b, metres: 2000)
+            #expect(near(Geo.distance(o, d), 2000, 1))
+            #expect(near(Geo.courseError(heading: Geo.bearing(from: o, to: d), bearing: b), 0, 0.05))
+        }
+    }
+    @Test func headingLineSettingsClampAndOldFiles() throws {
+        var s = GuidanceSettings(); s.headingLineMetres = 1300
+        #expect(s.clamped().headingLineMetres == 1000)
+        let old = try JSONDecoder().decode(GuidanceSettings.self, from: Data("{}".utf8))
+        #expect(old.headingLineEnabled == false && old.headingLineMetres == 2000)
     }
 }
