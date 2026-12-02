@@ -33,7 +33,7 @@ Or open `WhiteoutNavigator.xcodeproj` in Xcode and press Run. Background locatio
 
 Same flow as the Partly Cloud Terraform modules, using [partly-cloud/create-release-action](https://github.com/partly-cloud/create-release-action):
 
-- **Every PR to `main`** (`.github/workflows/test-and-prerelease-on-pr.yaml`): core tests, a check that the Xcode project matches `project.yml`, app build and tests on an iOS simulator (macOS runner), and zizmor workflow analysis. When all pass, a prerelease tag `<version>-rc-pr-<pr>-<sha>` and GitHub prerelease are created.
+- **Every PR to `main`** (`.github/workflows/test-and-prerelease-on-pr.yaml`): core tests, a check that the Xcode project matches `project.yml`, app build and tests on an iOS simulator (macOS runner). When all pass, a prerelease tag `<version>-rc-pr-<pr>-<sha>` and GitHub prerelease are created.
 - **On merge** (`.github/workflows/tag-and-release-on-pr.yaml`): the PR's prereleases are deleted and a release tag `<version>` is created.
 
 Versions come from [conventional commits](https://www.conventionalcommits.org): `feat:` bumps the minor version, `fix:` the patch, a breaking change the major. A PR without such commits gets no release. The GitHub release is a version marker only; App Store / TestFlight builds are not part of CI yet.

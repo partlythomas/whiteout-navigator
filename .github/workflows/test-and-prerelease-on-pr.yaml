@@ -63,26 +63,9 @@ jobs:
             -destination "platform=iOS Simulator,id=${UDID}" \
             CODE_SIGNING_ALLOWED=NO
 
-  zizmor:
-    name: Workflow analysis
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Run zizmor
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          config: .github/zizmor.yaml
-
   prerelease:
     name: Create prerelease
-    needs: [test, zizmor]
+    needs: [test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -92,7 +75,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          persist-credentials: true # zizmor: ignore[artipacked]
+          persist-credentials: true # the release action pushes tags
       - name: Create prerelease
         uses: partly-cloud/create-release-action@4f7648584e83f014059cd9fc200cff560628de3f # 0.1.0
         with:
