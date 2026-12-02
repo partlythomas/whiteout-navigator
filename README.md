@@ -4,14 +4,14 @@ iOS app that guides a skier to a point chosen on a topographic map using sound c
 
 ## Layout
 
-- `Sources/WhiteoutCore` – pure Swift guidance logic (geometry, engine, settings, storage, replay).
-- `Tests/WhiteoutCoreTests` – unit tests (Swift Testing).
+- `Packages/WhiteoutCore/Sources/WhiteoutCore` – pure Swift guidance logic (geometry, engine, settings, storage, replay).
+- `Packages/WhiteoutCore/Tests/WhiteoutCoreTests` – unit tests (Swift Testing).
 - iOS app target (SwiftUI, iOS 17) – to be created with Xcode (see tasks.md, task 2).
 
 ## Build and test the core
 
 ```
-swift test
+cd Packages/WhiteoutCore && swift test
 ```
 
 If the command line tools block the SwiftPM sandbox, use `swift test --disable-sandbox`. With only the Command Line Tools installed, tests use Swift Testing (`import Testing`), because XCTest needs full Xcode.

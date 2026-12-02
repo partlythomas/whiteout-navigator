@@ -4,9 +4,6 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
-packages:
-  WhiteoutCore:
-    path: .
 schemes:
   WhiteoutNavigator:
     build:
@@ -15,6 +12,22 @@ schemes:
     test:
       targets: [WhiteoutNavigatorTests]
 targets:
+  # The same sources as the Swift package in Packages/WhiteoutCore,
+  # built as a plain framework so Xcode needs no package resolution.
+  WhiteoutCore:
+    type: framework
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Packages/WhiteoutCore/Sources/WhiteoutCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.partlythomas.whiteoutcore
+        PRODUCT_NAME: WhiteoutCore
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
   WhiteoutNavigatorTests:
     type: bundle.unit-test
     platform: iOS
@@ -23,12 +36,12 @@ targets:
       - path: AppTests
     dependencies:
       - target: WhiteoutNavigator
-      - package: WhiteoutCore
-        product: WhiteoutCore
+      - target: WhiteoutCore
+        embed: false
     settings:
       base:
+        SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: YES
-        CODE_SIGNING_ALLOWED: NO
   WhiteoutNavigator:
     type: application
     platform: iOS
@@ -36,8 +49,7 @@ targets:
     sources:
       - path: App
     dependencies:
-      - package: WhiteoutCore
-        product: WhiteoutCore
+      - target: WhiteoutCore
     info:
       path: App/Info.plist
       properties:
@@ -54,5 +66,3 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_IDENTITY: ""
-        CODE_SIGNING_ALLOWED: NO
