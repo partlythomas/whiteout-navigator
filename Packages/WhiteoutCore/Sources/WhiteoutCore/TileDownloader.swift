@@ -58,7 +58,9 @@ public actor TileDownloader {
     public func download(_ area: OfflineArea,
                          progress: @Sendable (DownloadProgress) -> Void = { _ in }) async throws -> OfflineArea {
         let tiles = TileMath.tiles(in: area.bounds, minZoom: area.minZoom, maxZoom: area.maxZoom)
-        guard TileMath.isAllowed(tileCount: tiles.count) else { throw DownloadError.tooManyTiles(tiles.count) }
+        guard TileMath.isAllowed(tiles) else {
+            throw DownloadError.tooManyTiles(tiles.filter { $0.z >= TileMath.detailZoom }.count)
+        }
         cancelled = false
         var a = area
         a.tileCount = tiles.count

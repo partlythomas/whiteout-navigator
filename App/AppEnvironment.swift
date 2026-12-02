@@ -7,6 +7,7 @@ import WhiteoutCore
 final class AppEnvironment: ObservableObject {
     let storage: WhiteoutCore.AppStorage
     let tileStore: OfflineTileStore
+    let tileCache: OfflineTileStore
     let location = LocationService()
     let controller: GuidanceController
 
@@ -30,6 +31,12 @@ final class AppEnvironment: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         storage = WhiteoutCore.AppStorage(directory: dir)
         tileStore = OfflineTileStore(root: dir)
+        // Tiles seen while browsing. Kept in Caches: iOS may clear it when space runs low,
+        // which is why trips should still use a downloaded area.
+        let cacheDir = directory.map { $0.appendingPathComponent("Cache", isDirectory: true) }
+            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("WhiteoutNavigatorTiles", isDirectory: true)
+        tileCache = OfflineTileStore(root: cacheDir)
         controller = GuidanceController(location: location)
         target = storage.target.load(default: nil)
         settings = storage.settings.load(default: GuidanceSettings()).clamped()
@@ -68,9 +75,10 @@ final class AppEnvironment: ObservableObject {
 
     func download(bounds: GeoBounds) {
         let count = TileMath.count(in: bounds)
-        guard TileMath.isAllowed(tileCount: count) else {
-            downloadError = t("Area too big (\(count) tiles, limit \(TileMath.maxTiles)). Zoom in and try again.",
-                              "Området er for stort (\(count) fliser, grense \(TileMath.maxTiles)). Zoom inn og prøv igjen.")
+        guard TileMath.isAllowed(bounds) else {
+            let detail = TileMath.detailCount(in: bounds), limit = TileMath.maxDetailTiles
+            downloadError = t("Area too big (\(detail) detailed tiles, OpenTopoMap allows \(limit)). Zoom in and try again.",
+                              "Området er for stort (\(detail) detaljerte fliser, OpenTopoMap tillater \(limit)). Zoom inn og prøv igjen.")
             return
         }
         downloadError = nil

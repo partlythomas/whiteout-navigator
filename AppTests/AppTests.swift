@@ -1,34 +1,75 @@
-// Covers: R2.3 (overlay never uses the network), R1.6 / R8.5 (environment persistence)
+// Covers: R1.4, R2.3, R2.6 (OpenTopoMap overlay: disk first, then network with caching,
+// coarser tiles enlarged offline), R1.6 / R8.5 (environment persistence)
 import XCTest
+import MapKit
+import UIKit
 import WhiteoutCore
 @testable import WhiteoutNavigator
 
 final class OfflineOverlayTests: XCTestCase {
-    private func tmp() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("wn-\(UUID().uuidString)")
+    private var dirs: [URL] = []
+    override func tearDown() { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
+
+    private func store() -> OfflineTileStore {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("wn-\(UUID().uuidString)")
+        dirs.append(d)
+        return OfflineTileStore(root: d)
     }
 
-    func testReturnsStoredTileAndPlaceholderOnMiss() throws {
-        let dir = tmp(); defer { try? FileManager.default.removeItem(at: dir) }
-        let store = OfflineTileStore(root: dir)
-        try store.writeTile(Data([9, 9, 9]), for: TileKey(z: 12, x: 3, y: 4))
-        let o = OfflineTileOverlay(store: store)
-        XCTAssertEqual(o.tileData(z: 12, x: 3, y: 4), Data([9, 9, 9]))
-        XCTAssertEqual(o.tileData(z: 12, x: 9, y: 9), OfflineTileOverlay.transparent)
-        XCTAssertFalse(OfflineTileOverlay.transparent.isEmpty)
-        XCTAssertEqual(o.minimumZ, 10)
-        XCTAssertEqual(o.maximumZ, 15)
-        XCTAssertTrue(o.canReplaceMapContent)
-    }
-
-    func testTileLoadUsesNoNetworkCallback() throws {
-        let dir = tmp(); defer { try? FileManager.default.removeItem(at: dir) }
-        let o = OfflineTileOverlay(store: OfflineTileStore(root: dir))
-        let done = expectation(description: "loaded")
-        o.loadTile(at: MKTileOverlayPath(x: 1, y: 1, z: 11, contentScaleFactor: 1)) { data, err in
-            XCTAssertNotNil(data); XCTAssertNil(err); done.fulfill()
+    /// A real 256 px PNG so the enlarge path can decode it.
+    private func png(_ color: UIColor = .green) -> Data {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: f).pngData { ctx in
+            color.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
         }
-        wait(for: [done], timeout: 1)
+    }
+
+    private func load(_ o: OfflineTileOverlay, z: Int, x: Int, y: Int) -> (Data?, Error?) {
+        let done = expectation(description: "tile")
+        var out: (Data?, Error?) = (nil, nil)
+        o.loadTile(at: MKTileOverlayPath(x: x, y: y, z: z, contentScaleFactor: 1)) { d, e in out = (d, e); done.fulfill() }
+        wait(for: [done], timeout: 2)
+        return out
+    }
+
+    func testSettings() {
+        let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
+        XCTAssertFalse(o.canReplaceMapContent, "Apple's map must stay underneath as the last fallback")
+        XCTAssertEqual(o.maximumZ, 17)
+    }
+
+    func testDownloadedAreaWinsWithoutNetwork() throws {
+        let areas = store()
+        try areas.writeTile(Data([9, 9, 9]), for: TileKey(z: 12, x: 3, y: 4))
+        let o = OfflineTileOverlay(areas: areas, cache: store(), fetch: { _ in XCTFail("no network expected"); return Data() })
+        XCTAssertEqual(load(o, z: 12, x: 3, y: 4).0, Data([9, 9, 9]))
+    }
+
+    func testNetworkTileIsCachedForOfflineUse() throws {
+        let cache = store()
+        let o = OfflineTileOverlay(areas: store(), cache: cache, fetch: { url in
+            XCTAssertTrue(url.absoluteString.contains("tile.opentopomap.org/14/100/200.png"))
+            return Data([1, 2, 3])
+        })
+        XCTAssertEqual(load(o, z: 14, x: 100, y: 200).0, Data([1, 2, 3]))
+        XCTAssertEqual(cache.readTile(TileKey(z: 14, x: 100, y: 200)), Data([1, 2, 3]))
+    }
+
+    func testOfflineEnlargesCoarserTile() throws {
+        let areas = store()
+        try areas.writeTile(png(), for: TileKey(z: 15, x: 10, y: 20))
+        let o = OfflineTileOverlay(areas: areas, cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
+        let (d, e) = load(o, z: 17, x: 41, y: 82)        // inside z15 (10, 20)
+        XCTAssertNil(e)
+        let img = try XCTUnwrap(d.flatMap(UIImage.init(data:)))
+        XCTAssertEqual(img.size.width * img.scale, 256)
+    }
+
+    func testOfflineWithNothingFailsSoAppleMapShows() {
+        let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
+        let (d, e) = load(o, z: 13, x: 1, y: 1)
+        XCTAssertNil(d)
+        XCTAssertNotNil(e)
     }
 }
 
@@ -47,5 +88,3 @@ final class EnvironmentTests: XCTestCase {
         XCTAssertTrue(b.flags.safetyNoticeAccepted)
     }
 }
-
-import MapKit

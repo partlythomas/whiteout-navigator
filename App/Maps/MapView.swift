@@ -11,10 +11,10 @@ final class TargetAnnotation: NSObject, MKAnnotation {
     }
 }
 
-/// MKMapView with the offline overlay, long-press to set the target, and a line to it.
+/// MKMapView with the OpenTopoMap overlay, long-press to set the target, and a line to it.
 struct MapView: UIViewRepresentable {
     let store: OfflineTileStore
-    let hasAreas: Bool
+    let cache: OfflineTileStore
     let areasVersion: Int
     let target: Coordinate?
     let targetTitle: String
@@ -46,16 +46,12 @@ struct MapView: UIViewRepresentable {
             m.setUserTrackingMode(trackingMode, animated: true)
         }
 
+        // One OpenTopoMap overlay at all times; re-added after a download or delete to reload tiles.
         let existing = m.overlays.compactMap { $0 as? OfflineTileOverlay }
-        if hasAreas && existing.isEmpty {
-            m.addOverlay(OfflineTileOverlay(store: store), level: .aboveLabels)
-        } else if !hasAreas {
-            existing.forEach { m.removeOverlay($0) }
-        }
-        if context.coordinator.lastVersion != areasVersion {
+        if existing.isEmpty || context.coordinator.lastVersion != areasVersion {
             context.coordinator.lastVersion = areasVersion
-            existing.forEach { m.removeOverlay($0) }       // reload tiles after a download or delete
-            if hasAreas { m.addOverlay(OfflineTileOverlay(store: store), level: .aboveLabels) }
+            existing.forEach { m.removeOverlay($0) }
+            m.addOverlay(OfflineTileOverlay(areas: store, cache: cache), level: .aboveLabels)
         }
 
         m.annotations.compactMap { $0 as? TargetAnnotation }.forEach { m.removeAnnotation($0) }

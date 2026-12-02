@@ -16,7 +16,11 @@ public struct GeoBounds: Codable, Equatable, Sendable {
 public enum TileMath {
     public static let minZoom = 10
     public static let maxZoom = 15
-    public static let maxTiles = 20_000
+    /// Zoom from which OpenTopoMap counts tiles as "detailed" for its offline limit.
+    public static let detailZoom = 13
+    public static let maxDetailTiles = 250
+    /// Highest zoom shown online (OpenTopoMap serves up to 17).
+    public static let maxOnlineZoom = 17
     public static let averageTileBytes = 20_000
 
     public static func tileX(lon: Double, z: Int) -> Int {
@@ -54,7 +58,19 @@ public enum TileMath {
 
     public static func estimatedBytes(tileCount: Int) -> Int { tileCount * averageTileBytes }
 
-    public static func isAllowed(tileCount: Int) -> Bool { tileCount <= maxTiles }
+    /// OpenTopoMap forbids saving more than 250 tiles at zoom 13 or higher for offline use (R2.1).
+    public static func detailCount(in b: GeoBounds, maxZoom: Int = maxZoom) -> Int {
+        maxZoom < detailZoom ? 0 : count(in: b, minZoom: detailZoom, maxZoom: maxZoom)
+    }
+
+    public static func isAllowed(_ b: GeoBounds, maxZoom: Int = maxZoom) -> Bool {
+        detailCount(in: b, maxZoom: maxZoom) <= maxDetailTiles
+    }
+
+    /// Same rule for a ready list of tiles.
+    public static func isAllowed(_ tiles: [TileKey]) -> Bool {
+        tiles.filter { $0.z >= detailZoom }.count <= maxDetailTiles
+    }
 
     public static func contains(_ b: GeoBounds, _ c: Coordinate) -> Bool {
         c.lat >= b.south && c.lat <= b.north && c.lon >= b.west && c.lon <= b.east

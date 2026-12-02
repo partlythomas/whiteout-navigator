@@ -13,7 +13,7 @@ struct MapScreen: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 MapView(store: env.tileStore,
-                        hasAreas: !env.areas.isEmpty,
+                        cache: env.tileCache,
                         areasVersion: env.areasVersion,
                         target: env.target,
                         targetTitle: env.t("Target", "Mål"),
@@ -32,17 +32,9 @@ struct MapScreen: View {
                 }
                 .padding(.top, 8).padding(.trailing, 12)
                 VStack(spacing: 8) {
-                    if env.areas.isEmpty {
-                        Text(env.t("Download an area for contour maps", "Last ned et område for å få kart med høydekurver"))
-                            .font(.footnote).padding(6)
-                            .background(.thinMaterial, in: Capsule())
-                    }
                     panel
-                    Text(env.t("© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)",
-                               "© OpenStreetMap-bidragsytere, SRTM | kartstil © OpenTopoMap (CC-BY-SA)"))
-                        .font(.system(size: 9)).foregroundStyle(.secondary)
                 }
-                .padding()
+                .padding(.horizontal).padding(.bottom, 36)   // keep clear of Apple's Maps / Legal mark
             }
             .navigationTitle("Whiteout Navigator")
             .navigationBarTitleDisplayMode(.inline)
@@ -113,6 +105,9 @@ struct MapScreen: View {
                 Text(env.t("Long-press the map to set a target", "Trykk og hold på kartet for å sette et mål"))
                     .font(.headline)
             }
+            Text(env.t("© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)",
+                       "© OpenStreetMap-bidragsytere, SRTM | kartstil © OpenTopoMap (CC-BY-SA)"))
+                .font(.system(size: 9)).foregroundStyle(.secondary)
         }
         .padding()
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))

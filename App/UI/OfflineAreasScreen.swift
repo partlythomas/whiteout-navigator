@@ -9,14 +9,17 @@ struct OfflineAreasScreen: View {
     var body: some View {
         NavigationStack {
             List {
-                Section(env.t("Download this view", "Last ned dette utsnittet")) {
+                Section {
                     let count = TileMath.count(in: bounds)
-                    let allowed = TileMath.isAllowed(tileCount: count)
+                    let detail = TileMath.detailCount(in: bounds)
+                    let limit = TileMath.maxDetailTiles
+                    let allowed = TileMath.isAllowed(bounds)
                     let size = mb(TileMath.estimatedBytes(tileCount: count))
                     Text(env.t("\(count) tiles, about \(size)", "\(count) fliser, omtrent \(size)"))
+                    Text(env.t("Detailed tiles: \(detail) of \(limit)", "Detaljerte fliser: \(detail) av \(limit)"))
+                        .foregroundStyle(allowed ? Color.secondary : Color.orange)
                     if !allowed {
-                        Text(env.t("Too big. Zoom in on the map first (limit \(TileMath.maxTiles) tiles).",
-                                   "For stort. Zoom inn på kartet først (grense \(TileMath.maxTiles) fliser)."))
+                        Text(env.t("Too big. Zoom in on the map first.", "For stort. Zoom inn på kartet først."))
                             .foregroundStyle(.orange)
                     }
                     if let p = env.downloadProgress {
@@ -31,6 +34,11 @@ struct OfflineAreasScreen: View {
                         .disabled(!allowed)
                     }
                     if let e = env.downloadError { Text(e).foregroundStyle(.red) }
+                } header: {
+                    Text(env.t("Download this view", "Last ned dette utsnittet"))
+                } footer: {
+                    Text(env.t("OpenTopoMap is a free community service. It allows saving at most \(TileMath.maxDetailTiles) detailed tiles (zoom 13 and closer) per area, which covers about 6 × 6 km. Places you have looked at online are also kept for offline use, but iOS may clear them when space is low.",
+                               "OpenTopoMap er en gratis dugnadstjeneste. Den tillater å lagre høyst \(TileMath.maxDetailTiles) detaljerte fliser (zoom 13 og nærmere) per område, som dekker omtrent 6 × 6 km. Steder du har sett på med nett blir også lagret for bruk uten nett, men iOS kan slette dem når det er lite plass."))
                 }
                 Section(env.t("Downloaded areas", "Nedlastede områder")) {
                     let areas = env.areas

@@ -2,30 +2,90 @@ import MapKit
 import UIKit
 import WhiteoutCore
 
-/// Reads tiles from disk only. A missing tile gives a transparent image, never a network call (R2.3).
+/// OpenTopoMap everywhere (R1.4, R2.3, R2.6).
+/// Order: downloaded areas → tiles seen before (cache) → network, saved to the cache.
+/// Offline with no tile at this zoom, a coarser saved tile is enlarged. With nothing at all,
+/// the tile fails and Apple's map shows through underneath.
 final class OfflineTileOverlay: MKTileOverlay {
-    private let store: OfflineTileStore
+    typealias Fetch = @Sendable (URL) async throws -> Data
 
-    static let transparent: Data = {
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256))
-        return r.pngData { _ in }
+    private let areas: OfflineTileStore
+    private let cache: OfflineTileStore
+    private let fetch: Fetch
+
+    /// How many zoom levels up to look for a coarser tile to enlarge.
+    static let overzoomLevels = 4
+
+    /// Shared network session: few connections, a clear User-Agent (OpenTopoMap asks for light use).
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.httpMaximumConnectionsPerHost = 2
+        c.timeoutIntervalForRequest = 15
+        c.httpAdditionalHeaders = ["User-Agent": "WhiteoutNavigator/1.0 (iOS ski navigation app)"]
+        return URLSession(configuration: c)
     }()
 
-    init(store: OfflineTileStore) {
-        self.store = store
+    static let liveFetch: Fetch = { url in
+        let (data, resp) = try await session.data(from: url)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else {
+            throw URLError(.badServerResponse)
+        }
+        return data
+    }
+
+    init(areas: OfflineTileStore, cache: OfflineTileStore, fetch: Fetch? = nil) {
+        self.areas = areas
+        self.cache = cache
+        self.fetch = fetch ?? Self.liveFetch
         super.init(urlTemplate: nil)
-        canReplaceMapContent = true
-        minimumZ = TileMath.minZoom
-        maximumZ = TileMath.maxZoom
+        canReplaceMapContent = false          // Apple's map stays underneath as the last fallback
+        minimumZ = 3
+        maximumZ = TileMath.maxOnlineZoom
         tileSize = CGSize(width: 256, height: 256)
     }
 
-    /// Tile bytes for a path, or the transparent placeholder.
-    func tileData(z: Int, x: Int, y: Int) -> Data {
-        store.readTile(TileKey(z: z, x: x, y: y)) ?? Self.transparent
+    /// A tile from disk: exact match first, else a coarser one enlarged. Nil when nothing is saved.
+    func localTile(z: Int, x: Int, y: Int) -> Data? {
+        let k = TileKey(z: z, x: x, y: y)
+        if let d = areas.readTile(k) ?? cache.readTile(k) { return d }
+        for up in 1...Self.overzoomLevels where z - up >= 0 {
+            let p = TileKey(z: z - up, x: x >> up, y: y >> up)
+            if let d = areas.readTile(p) ?? cache.readTile(p), let crop = Self.enlarge(d, levels: up, x: x, y: y) {
+                return crop
+            }
+        }
+        return nil
     }
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        result(tileData(z: path.z, x: path.x, y: path.y), nil)
+        let k = TileKey(z: path.z, x: path.x, y: path.y)
+        if let d = areas.readTile(k) ?? cache.readTile(k) { result(d, nil); return }
+        let url = URL(string: "https://\(["a", "b", "c"][(path.x + path.y) % 3]).tile.opentopomap.org/\(path.z)/\(path.x)/\(path.y).png")!
+        Task { [cache, fetch] in
+            do {
+                let d = try await fetch(url)
+                try? cache.writeTile(d, for: k)
+                result(d, nil)
+            } catch {
+                // Offline or refused: use a coarser saved tile, else let Apple's map show.
+                if let d = self.localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
+                else { result(nil, error) }
+            }
+        }
+    }
+
+    /// Cuts the part of a coarser tile that covers (x, y) at `levels` finer zoom and scales it to 256 px.
+    static func enlarge(_ data: Data, levels: Int, x: Int, y: Int) -> Data? {
+        guard let img = UIImage(data: data)?.cgImage else { return nil }
+        let n = 1 << levels
+        let w = img.width / n, h = img.height / n
+        guard w > 0, h > 0,
+              let part = img.cropping(to: CGRect(x: (x % n) * w, y: (y % n) * h, width: w, height: h))
+        else { return nil }
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: f).pngData { ctx in
+            ctx.cgContext.interpolationQuality = .medium
+            UIImage(cgImage: part).draw(in: CGRect(x: 0, y: 0, width: 256, height: 256))
+        }
     }
 }

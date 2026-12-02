@@ -27,7 +27,7 @@ Acceptance criteria:
 1. WHEN the app opens, THE app SHALL show a topographic map centred on the skier's current position (or the last known map area if no position fix exists).
 2. WHEN the user long-presses a location on the map, THE app SHALL place a Target marker there and show its distance and compass bearing from the current position.
 3. WHEN the user long-presses a different location, THE app SHALL move the Target to the new location.
-4. THE app SHALL show contour lines and elevation labels at map zoom levels suitable for terrain reading.
+4. THE app SHALL show the OpenTopoMap topographic map, with contour lines and elevation labels, at all times when it is online or the area is saved; Apple's map SHALL only show where no topographic tile is available.
 5. WHEN the user taps "Clear Target", THE app SHALL remove the Target and stop all Cues.
 6. THE app SHALL keep the Target after the app is closed and reopened.
 7. WHEN the user taps the locate button, THE app SHALL centre the map on the current position and follow it; a second tap SHALL also turn the map with the skier's heading, and a third tap SHALL stop following. Panning the map SHALL stop following.
@@ -37,11 +37,12 @@ Acceptance criteria:
 **User story:** As a skier, I want maps to work without mobile coverage, so that the app works in the mountains.
 
 Acceptance criteria:
-1. WHEN the user selects a rectangular area and taps "Download", THE app SHALL store the topographic tiles for that area on the device for zoom levels 10 through 15.
+1. WHEN the user selects a rectangular area and taps "Download", THE app SHALL store the topographic tiles for that area on the device for zoom levels 10 through 15, within OpenTopoMap's limit of at most 250 tiles at zoom 13 or higher per area; larger areas SHALL be refused with a request to zoom in.
 2. WHILE a download is running, THE app SHALL show progress and the estimated storage size, and SHALL allow cancelling.
 3. WHEN the device has no network, THE app SHALL still display, pan and zoom downloaded areas and allow setting a Target in them.
 4. WHEN the user opens the map area list, THE app SHALL list downloaded areas with size and SHALL allow deleting each one.
 5. IF the user tries to set a Target outside any downloaded area while offline, THEN THE app SHALL still accept the Target (coordinates only) and SHALL warn that no map is available there.
+6. WHEN the map is viewed online, THE app SHALL save the viewed tiles in a cache and SHALL use them later without network; offline, a missing tile SHALL be shown enlarged from a coarser saved tile when one exists.
 
 ### R3. Start and stop guidance
 

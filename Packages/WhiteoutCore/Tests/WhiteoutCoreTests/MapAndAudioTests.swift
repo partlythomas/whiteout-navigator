@@ -22,10 +22,23 @@ private func tmpDir() -> URL {
     }
     @Test func sizeAndLimit() {
         #expect(TileMath.estimatedBytes(tileCount: 100) == 2_000_000)
-        #expect(TileMath.isAllowed(tileCount: 20_000))
-        #expect(!TileMath.isAllowed(tileCount: 20_001))
+        // about 6 x 6 km at 61 N: allowed under OpenTopoMap's 250 detailed tiles
+        let small = GeoBounds(south: 61.0, west: 8.0, north: 61.05, east: 8.1)
+        #expect(TileMath.detailCount(in: small) <= TileMath.maxDetailTiles)
+        #expect(TileMath.isAllowed(small))
+        // about 22 x 20 km: too many detailed tiles
+        let big = GeoBounds(south: 61.0, west: 8.0, north: 61.2, east: 8.4)
+        #expect(!TileMath.isAllowed(big))
+        // only overview zooms (10-12) never count
+        #expect(TileMath.detailCount(in: big, maxZoom: 12) == 0)
+        #expect(TileMath.isAllowed(big, maxZoom: 12))
         let huge = GeoBounds(south: 55, west: 0, north: 65, east: 20)
-        #expect(!TileMath.isAllowed(tileCount: TileMath.count(in: huge)))
+        #expect(!TileMath.isAllowed(huge))
+    }
+    @Test func limitCountsOnlyDetailTiles() {
+        let few = (0..<250).map { TileKey(z: 13, x: $0, y: 0) } + (0..<500).map { TileKey(z: 11, x: $0, y: 0) }
+        #expect(TileMath.isAllowed(few))
+        #expect(!TileMath.isAllowed(few + [TileKey(z: 15, x: 0, y: 0)]))
     }
 }
 
