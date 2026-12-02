@@ -103,7 +103,7 @@ Acceptance criteria:
 2. WHEN the GPS fix returns, THE app SHALL play a "signal restored" Cue.
 3. IF the horizontal accuracy is worse than 50 m, THEN THE app SHALL play a "low accuracy" warning once per minute until accuracy improves.
 4. THE app SHALL NOT speak or show the battery level.
-5. THE app SHALL show a first-launch notice stating that it is a navigation aid, not a replacement for a map, compass, training or avalanche safety equipment.
+5. THE app SHALL show a first-launch notice stating that it is a navigation aid, not a replacement for a map, compass, training or avalanche safety equipment, and that it follows a straight-line compass course without knowledge of the terrain in between (cliffs, sudden drops, cornices, avalanche terrain). The About screen SHALL repeat the terrain warning.
 
 ### R8. Audio behaviour and settings
 

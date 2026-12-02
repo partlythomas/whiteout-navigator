@@ -2,7 +2,11 @@
 
 ## 1. Overview
 
-A greenfield SwiftUI app (iOS 17+, iPhone, Swift 5.9+, no third-party runtime dependencies except none required). The design splits the app into a pure, unit-testable **guidance core** (geometry, state machine, cue selection) and thin **platform adapters** (Core Location, Core Motion/heading, AVAudioEngine, speech, MapKit, file storage). The core takes a stream of position/heading samples and emits `Cue` values; the audio layer turns `Cue` values into sound.
+**Purpose.** In a whiteout a skier drifts off course within a few hundred metres, and the usual remedy is to stop again and again to check the compass, the map or a GPS app. This app lets the skier keep moving: it compares the direction of travel with the straight line to a target picked on a topographic map and reports the difference by sound alone, so the skier reacts to what they hear without stopping or looking at a screen. Keeping the phone in a pocket follows from that; it is not the goal.
+
+**Limits, by design.** The app is a supplement to a map, a compass, training and avalanche safety equipment, never a replacement. It guides along a **straight-line compass course (kompasskurs)** from the current position to the target and has no model of the terrain in between: no cliffs, sudden drops, cornices, steep or avalanche terrain, open water or crevasses. The skier must plan a safe line on the map, pick targets so that the straight line between them is safe, and split a long route into short legs (one target at a time). These limits are stated in the first-launch notice, the About screen and the README (R7.5).
+
+**Structure.** A greenfield SwiftUI app (iOS 17+, iPhone, Swift 5.9+, no third-party runtime dependencies except none required). The design splits the app into a pure, unit-testable **guidance core** (geometry, state machine, cue selection) and thin **platform adapters** (Core Location, Core Motion/heading, AVAudioEngine, speech, MapKit, file storage). The core takes a stream of position/heading samples and emits `Cue` values; the audio layer turns `Cue` values into sound.
 
 ```
  CLLocationManager ─┐                       ┌─> CueScheduler ─> AudioEngine (stereo tones)
@@ -210,7 +214,7 @@ Battery budget (R9): GPS at best accuracy plus a single audio engine running idl
 - **Last map area (R1.1):** the visible region is kept in memory at the end of each pan and written to `map-region.json` only when the app goes to the background (no writes while panning or navigating). The map opens there; on the first launch it opens on a default region, and the first position fix still centres on the user.
 - **GuidanceScreen:** black background, white/yellow text, a large arrow rotated by the course error, the status line, distance, bearing and GPS accuracy (no battery, R7.4); buttons **Say direction** (≥ 70 pt tall) and **Stop** (full-width, ≥ 90 pt tall). The arrow, status and distance sizes are `@ScaledMetric` values (140, 34 and 44 pt at the default size), so they grow and shrink with Dynamic Type; the rest uses text styles. A yellow label shows the scripted moment during simulation. The screen stays awake only while visible. The arrow has a VoiceOver label. No animations that need attention.
 - **SettingsScreen:** controls for every item in R8.2 and R6.4, plus Test sounds.
-- **First launch:** `SafetyNoticeView` sheet with "I understand" button; the acceptance is persisted (R7.5).
+- **First launch:** `SafetyNoticeView` sheet with "I understand" button; the acceptance is persisted (R7.5). It says the app is a supplement, not a replacement for a map, compass, training or avalanche safety equipment, and, in bold, that it follows a straight-line compass course with no knowledge of the terrain in between (cliffs, sudden drops, cornices, avalanche terrain). The About screen repeats the terrain warning.
 - **Accessibility:** all controls ≥ 60×60 pt (R9.3), colour contrast ≥ 7:1 on the guidance screen.
 
 ## 10a. Language (R11)

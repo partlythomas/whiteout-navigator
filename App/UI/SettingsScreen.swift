@@ -95,6 +95,9 @@ struct AboutView: View {
                 Text("Whiteout Navigator").font(.title2).bold()
                 Text(env.t("A navigation aid. It does not replace a map, compass, training or avalanche safety equipment.",
                            "Et navigasjonshjelpemiddel. Det erstatter ikke kart, kompass, opplæring eller skredutstyr."))
+                Text(env.t("It guides you along a straight-line compass course to the target and does not know the terrain in between: cliffs, sudden drops, cornices and avalanche terrain are not taken into account.",
+                           "Appen leder deg langs en rett kompasskurs mot målet og kjenner ikke terrenget imellom: stup, brå fall, skavler og skredterreng tas ikke hensyn til."))
+                    .bold()
                 Text(env.t("Map data © OpenStreetMap contributors, SRTM. Map style © OpenTopoMap (CC-BY-SA).",
                            "Kartdata © OpenStreetMap-bidragsytere, SRTM. Kartstil © OpenTopoMap (CC-BY-SA)."))
                 Text(env.t("Your position, target and settings stay on your phone. Map tiles are fetched from OpenTopoMap, so its server can see which map area you look at.",
