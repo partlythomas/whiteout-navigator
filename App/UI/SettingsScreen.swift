@@ -13,8 +13,13 @@ struct SettingsScreen: View {
     var body: some View {
         Form {
             Section("Course") {
-                Stepper("Dead band: ±\(Int(env.settings.deadBandDegrees))°",
-                        value: $env.settings.deadBandDegrees, in: 5...30, step: 1)
+                Stepper(value: $env.settings.deadBandDegrees, in: 5...30, step: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dead band: ±\(Int(env.settings.deadBandDegrees))°")
+                        Text("How far off course you can go before the app tells you to turn.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Stepper("Arrival radius: \(Int(env.settings.arrivalRadiusMetres)) m",
                         value: $env.settings.arrivalRadiusMetres, in: 10...100, step: 5)
                 Picker("Say distance every", selection: announce) {
