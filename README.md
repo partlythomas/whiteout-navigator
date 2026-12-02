@@ -29,6 +29,8 @@ xcodebuild -project WhiteoutNavigator.xcodeproj -scheme WhiteoutNavigator \
 
 Or open `WhiteoutNavigator.xcodeproj` in Xcode and press Run. Background location and audio need a real device for the full test (see `tasks.md`, task 37).
 
+`xcodebuild test` runs the app unit tests (`AppTests/`) and the UI tests (`UITests/`). The UI tests launch the app with `-uiTesting`, so they need neither GPS nor the internet. A UI test run takes about two minutes.
+
 ## CI and releases
 
 Same flow as the Partly Cloud Terraform modules, using [partly-cloud/create-release-action](https://github.com/partly-cloud/create-release-action):

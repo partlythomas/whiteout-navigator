@@ -142,4 +142,46 @@ final class GuidanceControllerTests: XCTestCase {
         XCTAssertEqual(speech.said.last?.0, "No position yet")
         XCTAssertEqual(speech.said.last?.1, .english)
     }
+
+    // Issue #4: R3.2, R3.5, R8.3
+
+    func testStartPlaysTheStartedCue() async {
+        let c = make()
+        _ = await c.start(target: target, settings: GuidanceSettings())
+        await settle(0.4)                                     // one pump tick
+        XCTAssertEqual(audio.played, 1, "the 'navigation started' tone plays once")
+        c.stop()
+    }
+
+    func testStartedCueIsSpokenInSpeechStyle() async {
+        let c = make()
+        var s = GuidanceSettings(); s.cueStyle = .speech; s.language = .english
+        _ = await c.start(target: target, settings: s)
+        await settle(0.4)
+        XCTAssertEqual(speech.said.first?.0, "Navigation started")
+        c.stop()
+    }
+
+    func testStopPlaysTheStoppedCueAndStopsLocation() async {
+        let c = make()
+        _ = await c.start(target: target, settings: GuidanceSettings())
+        await settle(0.4)
+        let before = audio.played
+        c.stop()
+        XCTAssertEqual(audio.played, before + 1, "the 'navigation stopped' tone plays")
+        XCTAssertEqual(loc.stopCount, 1)
+        XCTAssertFalse(c.isActive)
+    }
+
+    func testSpokenTurnsAreAtLeastThreeSecondsApart() {
+        let c = make()
+        var s = GuidanceSettings(); s.cueStyle = .speech; s.language = .english
+        c.updateSettings(s)
+        c.play(.turn(.left, .small))
+        c.play(.turn(.left, .medium))                         // 0 s later: dropped
+        c.play(.turn(.right, .large))                         // still inside 3 s: dropped
+        XCTAssertEqual(speech.said.count, 1)
+        c.play(.turnAround)                                   // other cues are not limited
+        XCTAssertEqual(speech.said.map(\.0), ["Left", "Turn around"])
+    }
 }

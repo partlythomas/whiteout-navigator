@@ -14,8 +14,21 @@ schemes:
       targets:
         WhiteoutNavigator: all
     test:
-      targets: [WhiteoutNavigatorTests]
+      targets: [WhiteoutNavigatorTests, WhiteoutNavigatorUITests]
 targets:
+  WhiteoutNavigatorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: WhiteoutNavigator
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WhiteoutNavigator
   # The same sources as the Swift package in Packages/WhiteoutCore,
   # built as a plain framework so Xcode needs no package resolution.
   WhiteoutCore:

@@ -27,7 +27,11 @@ final class AppEnvironment: ObservableObject {
     private var downloader: TileDownloader?
     private var bag = Set<AnyCancellable>()
 
-    init(directory: URL? = nil) {
+    /// Tile network fetch for the map; nil = OpenTopoMap. UI tests use an offline stub.
+    let tileFetch: OfflineTileOverlay.Fetch?
+
+    init(directory: URL? = nil, tileFetch: OfflineTileOverlay.Fetch? = nil) {
+        self.tileFetch = tileFetch
         let dir = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("WhiteoutNavigator", isDirectory: true)
@@ -44,6 +48,8 @@ final class AppEnvironment: ObservableObject {
         target = storage.target.load(default: nil)
         settings = storage.settings.load(default: GuidanceSettings()).clamped()
         flags = storage.flags.load(default: AppFlags())
+        initialMapRegion = (storage.mapRegion.load(default: nil) ?? .firstLaunch).clamped()
+        mapRegion = initialMapRegion
         controller.updateSettings(settings)
         controller.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
@@ -57,6 +63,15 @@ final class AppEnvironment: ObservableObject {
 
     /// Downloaded areas, kept in memory so views never read the disk while rendering.
     @Published private(set) var areas: [OfflineArea] = []
+
+    /// Where the map opens: the last area the user looked at, or a default on first launch (R1.1).
+    /// The map still jumps to the user's position on the first fix.
+    let initialMapRegion: MapRegion
+    /// The current visible area. Updated at the end of each pan (not published, so panning
+    /// does not re-render the screens) and written to disk only when the app goes to the background.
+    var mapRegion: MapRegion
+
+    func saveMapRegion() { try? storage.mapRegion.save(mapRegion) }
 
     private func reloadAreas() { areas = tileStore.areas() }
 
@@ -107,7 +122,7 @@ final class AppEnvironment: ObservableObject {
     private func run(_ area: OfflineArea) {
         guard downloader == nil else { return }
         downloadError = nil
-        let d = TileDownloader(store: tileStore)
+        let d = TileDownloader(store: tileStore, fetch: tileFetch)
         downloader = d
         downloadingAreaID = area.id
         downloadProgress = DownloadProgress(done: 0, failed: 0, total: area.tileCount, bytes: 0)

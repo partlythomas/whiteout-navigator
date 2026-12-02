@@ -18,6 +18,7 @@ struct SettingsScreen: View {
                     Text("English").tag(LanguageChoice.english)
                     Text("Norsk").tag(LanguageChoice.norwegian)
                 }
+                .accessibilityIdentifier("languagePicker")
             } header: {
                 Text(env.t("Language", "Språk"))
             } footer: {
@@ -74,6 +75,7 @@ struct SettingsScreen: View {
                     env.startSimulation(); dismiss()
                 }
                 .disabled(env.target == nil)
+                .accessibilityIdentifier("simulateButton")
                 #endif
             }
         }

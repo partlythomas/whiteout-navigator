@@ -51,6 +51,17 @@
                ReferencedContainer = "container:WhiteoutNavigator.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "14DD12F89314E9C857627EE7"
+               BuildableName = "WhiteoutNavigatorUITests.xctest"
+               BlueprintName = "WhiteoutNavigatorUITests"
+               ReferencedContainer = "container:WhiteoutNavigator.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

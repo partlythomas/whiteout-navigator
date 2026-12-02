@@ -22,16 +22,22 @@ struct MapView: UIViewRepresentable {
     /// Follow mode set by the locate button; MapKit drops it to `.none` when the user pans.
     let trackingMode: MKUserTrackingMode
     var onLongPress: (Coordinate) -> Void
-    var onRegionChange: (GeoBounds) -> Void
+    var onRegionChange: (MapRegion) -> Void
     var onTrackingChange: (MKUserTrackingMode) -> Void = { _ in }
+    /// Where the map opens: the last viewed area (R1.1).
+    var initialRegion: MapRegion = .firstLaunch
+    /// Tile network fetch; nil = OpenTopoMap. UI tests pass an offline stub.
+    var tileFetch: OfflineTileOverlay.Fetch? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> MKMapView {
         let m = MKMapView()
         m.delegate = context.coordinator
-        m.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 61.5, longitude: 8.5),
-                                      span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 2))
+        m.accessibilityIdentifier = "map"
+        m.region = MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: initialRegion.centerLat, longitude: initialRegion.centerLon),
+            span: MKCoordinateSpan(latitudeDelta: initialRegion.spanLat, longitudeDelta: initialRegion.spanLon))
         let lp = UILongPressGestureRecognizer(target: context.coordinator,
                                               action: #selector(Coordinator.longPress(_:)))
         lp.minimumPressDuration = 0.5
@@ -51,7 +57,7 @@ struct MapView: UIViewRepresentable {
         if existing.isEmpty || context.coordinator.lastVersion != areasVersion {
             context.coordinator.lastVersion = areasVersion
             existing.forEach { m.removeOverlay($0) }
-            m.addOverlay(OfflineTileOverlay(areas: store, cache: cache), level: .aboveLabels)
+            m.addOverlay(OfflineTileOverlay(areas: store, cache: cache, fetch: tileFetch), level: .aboveLabels)
         }
 
         // Pin: only touched when the target or its label actually changes.
@@ -113,11 +119,9 @@ struct MapView: UIViewRepresentable {
         /// Reports the visible area once a pan or zoom ends, not on every frame.
         func mapView(_ m: MKMapView, regionDidChangeAnimated animated: Bool) {
             let r = m.region
-            let b = GeoBounds(south: r.center.latitude - r.span.latitudeDelta / 2,
-                              west: r.center.longitude - r.span.longitudeDelta / 2,
-                              north: r.center.latitude + r.span.latitudeDelta / 2,
-                              east: r.center.longitude + r.span.longitudeDelta / 2)
-            DispatchQueue.main.async { self.parent.onRegionChange(b) }
+            let region = MapRegion(centerLat: r.center.latitude, centerLon: r.center.longitude,
+                                   spanLat: r.span.latitudeDelta, spanLon: r.span.longitudeDelta)
+            DispatchQueue.main.async { self.parent.onRegionChange(region) }
         }
 
         /// Redraws the line only when the target changes or the user has moved more than 5 m.

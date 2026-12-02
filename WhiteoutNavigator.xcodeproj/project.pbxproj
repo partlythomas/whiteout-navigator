@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		02A31B081AF8F5D087FBD0FD /* SimulationScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */; };
+		1317FE7C552C0FDCBE0B4432 /* LaunchOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01FD050FF248629622AB6FEE /* LaunchOptions.swift */; };
 		14D1E8F7EB112ABB19440F08 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A23FFCDF17CE17A2AC3C7E /* Geo.swift */; };
 		1F56675580F01F876FC5286C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1309E428067B8698ED446E29 /* Settings.swift */; };
 		21BFA6069F255147B5B7ADE1 /* OfflineAreasScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7002484987B20EBB1396552A /* OfflineAreasScreen.swift */; };
@@ -32,6 +33,7 @@
 		9E3DA32BC0613871D4A5AFAB /* WhiteoutCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD73CB9C83F8D161329BE02F /* WhiteoutCore.framework */; };
 		A39D9CF181426889762F1C01 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5B85A988CB56ECC2E2F1B4 /* Persistence.swift */; };
 		ABDDB8D16942F895BE0AC8BD /* TestSoundsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E7B1A0D304CAA6CA7EBFEE /* TestSoundsScreen.swift */; };
+		AC4381B8EAE7D2EC2058BD87 /* WhiteoutNavigatorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */; };
 		B280764C35D65BB24B611CC4 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA4F2A8E9B5FC1008CE4A05 /* Language.swift */; };
 		B9A315668091D701FB1ADDE6 /* SpeechAnnouncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C6704B1A72521725D72EAAB /* SpeechAnnouncer.swift */; };
 		BEAC073FCEB4B23981B1C19D /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E0286BE7384C9DD8092C73 /* LocationService.swift */; };
@@ -39,6 +41,7 @@
 		C65A1AB7343F22E02A779A24 /* MapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECCD2F4F2E0314E97A16061 /* MapScreen.swift */; };
 		CC227F92213CDCBAF243F406 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 91C73BC103959B55654F06A1 /* InfoPlist.strings */; };
 		D9ECBC5207EE0601DE785C8C /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C004F47C73C807000828D5 /* AppEnvironment.swift */; };
+		EA31CEF8AFFB73F5FF962780 /* AudioOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C4A84BEE021F7ECA9181B9 /* AudioOutput.swift */; };
 		EE5175C4F4BA37A11E8DB25A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078CE73353DCFF4B9E985827 /* SettingsScreen.swift */; };
 		F0F4BF36AE936A731B5FF05F /* CueScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5972E2CAF6BBDA5CEEB62F4E /* CueScheduler.swift */; };
 		FB45D93BFD722561D47B95E1 /* ToneSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */; };
@@ -52,6 +55,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 48B06ED31727C7983A523D47;
 			remoteInfo = WhiteoutCore;
+		};
+		1CB72F54AD5A70E28CC223F6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CA43977D84C2487A9125A963 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DDE57C7F6C925F9A5BABA2FD;
+			remoteInfo = WhiteoutNavigator;
 		};
 		1CC7924858EDA445D99F1091 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -84,6 +94,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		01FD050FF248629622AB6FEE /* LaunchOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchOptions.swift; sourceTree = "<group>"; };
 		0350BE65CCCF473986DB859E /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
 		03657FC4C18305BBA210D93D /* WhiteoutNavigatorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WhiteoutNavigatorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0431C8B7A2FBC92D55A13239 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -94,6 +105,7 @@
 		2C6704B1A72521725D72EAAB /* SpeechAnnouncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechAnnouncer.swift; sourceTree = "<group>"; };
 		30A23FFCDF17CE17A2AC3C7E /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
 		36D90E62621D1DD71237FB81 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		37493E749723F3F1F92750D0 /* WhiteoutNavigatorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WhiteoutNavigatorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		450B137D9C18DF071DCA9B14 /* AudioCueEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCueEngine.swift; sourceTree = "<group>"; };
 		47E0286BE7384C9DD8092C73 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
 		55549AA83CCAEDA4817BBCED /* Ports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ports.swift; sourceTree = "<group>"; };
@@ -105,6 +117,7 @@
 		63EBAD0DC7E7C4B2C1E70E31 /* OfflineTileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTileStore.swift; sourceTree = "<group>"; };
 		7002484987B20EBB1396552A /* OfflineAreasScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineAreasScreen.swift; sourceTree = "<group>"; };
 		722E1606360B8B8FDB7718F4 /* GuidanceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceEngine.swift; sourceTree = "<group>"; };
+		7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteoutNavigatorUITests.swift; sourceTree = "<group>"; };
 		7FE2837840478A7133A130F9 /* WhiteoutNavigator.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WhiteoutNavigator.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		878982468C1A0EBE5F58DB0C /* GuidanceControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceControllerTests.swift; sourceTree = "<group>"; };
 		8D77C57F3005A34C0D7F335B /* WhiteoutNavigatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteoutNavigatorApp.swift; sourceTree = "<group>"; };
@@ -119,6 +132,7 @@
 		D83A46E4B4BC7606344B955E /* GuidanceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceController.swift; sourceTree = "<group>"; };
 		D977EBC27F7672DC46737E8E /* SpeechText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechText.swift; sourceTree = "<group>"; };
 		D9789BFA58F1322759197F7C /* TileDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileDownloader.swift; sourceTree = "<group>"; };
+		E5C4A84BEE021F7ECA9181B9 /* AudioOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutput.swift; sourceTree = "<group>"; };
 		F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSynth.swift; sourceTree = "<group>"; };
 		F3EC3E9324C4606EEE14654D /* SampleCombiner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleCombiner.swift; sourceTree = "<group>"; };
 		FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationScenario.swift; sourceTree = "<group>"; };
@@ -155,6 +169,7 @@
 		07F0D24EF6584820D8FD9B31 /* WhiteoutCore */ = {
 			isa = PBXGroup;
 			children = (
+				E5C4A84BEE021F7ECA9181B9 /* AudioOutput.swift */,
 				C86799FF2EB2D106089BFA66 /* CueModel.swift */,
 				5972E2CAF6BBDA5CEEB62F4E /* CueScheduler.swift */,
 				30A23FFCDF17CE17A2AC3C7E /* Geo.swift */,
@@ -197,6 +212,7 @@
 				E0BFCC5A4337FAA287B2B002 /* App */,
 				8FE3C00CF5DBCE753D28B6DC /* AppTests */,
 				0794BBF2AE910A34DAD10079 /* Packages */,
+				C0610013554633AE0459624E /* UITests */,
 				C1CBFF94D4EC544C6186726C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -226,6 +242,14 @@
 			path = WhiteoutCore;
 			sourceTree = "<group>";
 		};
+		C0610013554633AE0459624E /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		C19ED9CEEB2D847030E12353 /* Platform */ = {
 			isa = PBXGroup;
 			children = (
@@ -244,6 +268,7 @@
 				CD73CB9C83F8D161329BE02F /* WhiteoutCore.framework */,
 				7FE2837840478A7133A130F9 /* WhiteoutNavigator.app */,
 				03657FC4C18305BBA210D93D /* WhiteoutNavigatorTests.xctest */,
+				37493E749723F3F1F92750D0 /* WhiteoutNavigatorUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -266,6 +291,7 @@
 			children = (
 				20C004F47C73C807000828D5 /* AppEnvironment.swift */,
 				36D90E62621D1DD71237FB81 /* Info.plist */,
+				01FD050FF248629622AB6FEE /* LaunchOptions.swift */,
 				8D77C57F3005A34C0D7F335B /* WhiteoutNavigatorApp.swift */,
 				4971AB352147327A6E108FC5 /* Maps */,
 				C19ED9CEEB2D847030E12353 /* Platform */,
@@ -278,6 +304,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		14DD12F89314E9C857627EE7 /* WhiteoutNavigatorUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E2236E11E18980E9118BC82 /* Build configuration list for PBXNativeTarget "WhiteoutNavigatorUITests" */;
+			buildPhases = (
+				F4B0B3C7516F2631D3B019D3 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3A0D52BA7439846ABE091D28 /* PBXTargetDependency */,
+			);
+			name = WhiteoutNavigatorUITests;
+			packageProductDependencies = (
+			);
+			productName = WhiteoutNavigatorUITests;
+			productReference = 37493E749723F3F1F92750D0 /* WhiteoutNavigatorUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		48B06ED31727C7983A523D47 /* WhiteoutCore */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7B97495DE3261DAB21F9ACF6 /* Build configuration list for PBXNativeTarget "WhiteoutCore" */;
@@ -345,6 +389,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					14DD12F89314E9C857627EE7 = {
+						DevelopmentTeam = 9PC65F79WD;
+						ProvisioningStyle = Automatic;
+						TestTargetID = DDE57C7F6C925F9A5BABA2FD;
+					};
 					48B06ED31727C7983A523D47 = {
 						DevelopmentTeam = 9PC65F79WD;
 						ProvisioningStyle = Automatic;
@@ -374,6 +423,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				14DD12F89314E9C857627EE7 /* WhiteoutNavigatorUITests */,
 				48B06ED31727C7983A523D47 /* WhiteoutCore */,
 				48DD9BFA63946EDD73E73090 /* WhiteoutNavigatorTests */,
 				DDE57C7F6C925F9A5BABA2FD /* WhiteoutNavigator */,
@@ -401,6 +451,7 @@
 				5810086CD70165DDC13CA0F1 /* AudioCueEngine.swift in Sources */,
 				94423E70F8FCF0628759CF3B /* GuidanceController.swift in Sources */,
 				8E56CBAE472B22DECF6C498F /* GuidanceScreen.swift in Sources */,
+				1317FE7C552C0FDCBE0B4432 /* LaunchOptions.swift in Sources */,
 				BEAC073FCEB4B23981B1C19D /* LocationService.swift in Sources */,
 				C65A1AB7343F22E02A779A24 /* MapScreen.swift in Sources */,
 				3ECA258370243B824EC23AFF /* MapView.swift in Sources */,
@@ -428,6 +479,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EA31CEF8AFFB73F5FF962780 /* AudioOutput.swift in Sources */,
 				95332F0B2DA075746B6961B7 /* CueModel.swift in Sources */,
 				F0F4BF36AE936A731B5FF05F /* CueScheduler.swift in Sources */,
 				14D1E8F7EB112ABB19440F08 /* Geo.swift in Sources */,
@@ -446,9 +498,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F4B0B3C7516F2631D3B019D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC4381B8EAE7D2EC2058BD87 /* WhiteoutNavigatorUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		3A0D52BA7439846ABE091D28 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DDE57C7F6C925F9A5BABA2FD /* WhiteoutNavigator */;
+			targetProxy = 1CB72F54AD5A70E28CC223F6 /* PBXContainerItemProxy */;
+		};
 		40D81979C55C4A8857CDADDF /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 48B06ED31727C7983A523D47 /* WhiteoutCore */;
@@ -602,6 +667,25 @@
 			};
 			name = Release;
 		};
+		788677544EC0BD859EBF887B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.partlythomas.WhiteoutNavigatorUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WhiteoutNavigator;
+			};
+			name = Debug;
+		};
 		79697BDD858B0835E421A3EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -706,6 +790,25 @@
 			};
 			name = Release;
 		};
+		D809C22AC16CF9F50B266B31 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.partlythomas.WhiteoutNavigatorUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WhiteoutNavigator;
+			};
+			name = Release;
+		};
 		F2B01AD1E318ADAB479163AD /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -749,6 +852,15 @@
 			buildConfigurations = (
 				79697BDD858B0835E421A3EE /* Debug */,
 				649846A76B19CFA82F4E3A05 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5E2236E11E18980E9118BC82 /* Build configuration list for PBXNativeTarget "WhiteoutNavigatorUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				788677544EC0BD859EBF887B /* Debug */,
+				D809C22AC16CF9F50B266B31 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

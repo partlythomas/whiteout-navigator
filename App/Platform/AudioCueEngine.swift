@@ -32,9 +32,13 @@ final class AudioCueEngine: CueAudio {
         })
     }
 
-    /// True when the output route is mono (Bluetooth hands-free), so pan cannot carry direction (R4.9).
+    /// True when the output is mono, so pan cannot carry direction (R4.9): any Bluetooth
+    /// hands-free route, or outputs that report a single channel (one AirPod, a mono speaker).
     var isMonoRoute: Bool {
-        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .bluetoothHFP }
+        let outs = AVAudioSession.sharedInstance().currentRoute.outputs.map {
+            AudioOutput(isHandsFree: $0.portType == .bluetoothHFP, channelCount: $0.channels?.count)
+        }
+        return AudioOutput.isMono(outs)
     }
 
     func activateSession() {

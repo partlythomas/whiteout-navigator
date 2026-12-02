@@ -4,7 +4,6 @@ import WhiteoutCore
 
 struct MapScreen: View {
     @EnvironmentObject var env: AppEnvironment
-    @State private var bounds = GeoBounds(south: 60, west: 7, north: 63, east: 10)
     @State private var showAreas = false
     @State private var showSettings = false
     @State private var tracking: MKUserTrackingMode = .none
@@ -20,8 +19,10 @@ struct MapScreen: View {
                         canShowUser: env.location.isAuthorized,
                         trackingMode: tracking,
                         onLongPress: { env.target = $0 },
-                        onRegionChange: { bounds = $0 },
-                        onTrackingChange: { tracking = $0 })
+                        onRegionChange: { env.mapRegion = $0 },
+                        onTrackingChange: { tracking = $0 },
+                        initialRegion: env.initialMapRegion,
+                        tileFetch: env.tileFetch)
                     .ignoresSafeArea()
                 VStack {
                     HStack {
@@ -43,14 +44,16 @@ struct MapScreen: View {
                     Button { showAreas = true } label: {
                         Label(env.t("Offline maps", "Offline-kart"), systemImage: "square.and.arrow.down")
                     }
+                    .accessibilityIdentifier("offlineMapsButton")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
                         Label(env.t("Settings", "Innstillinger"), systemImage: "gearshape")
                     }
+                    .accessibilityIdentifier("settingsButton")
                 }
             }
-            .sheet(isPresented: $showAreas) { OfflineAreasScreen(bounds: bounds) }
+            .sheet(isPresented: $showAreas) { OfflineAreasScreen(bounds: env.mapRegion.bounds) }
             .sheet(isPresented: $showSettings) { NavigationStack { SettingsScreen() } }
             .fullScreenCover(isPresented: .constant(env.controller.isActive)) {
                 GuidanceScreen().environmentObject(env)
@@ -78,6 +81,7 @@ struct MapScreen: View {
                 .frame(width: 60, height: 60)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
+        .accessibilityIdentifier("locateButton")
         .accessibilityLabel(tracking == .none ? env.t("Go to my position", "Gå til min posisjon")
                                               : env.t("Change follow mode", "Bytt følgemodus"))
     }
@@ -86,7 +90,7 @@ struct MapScreen: View {
         VStack(spacing: 10) {
             if let t = env.target {
                 VStack(spacing: 2) {
-                    Text(targetSummary(t)).font(.headline)
+                    Text(targetSummary(t)).font(.headline).accessibilityIdentifier("targetSummary")
                     if !env.isCovered(t) {
                         Text(env.t("No offline map at this target", "Ingen offline-kart ved dette målet"))
                             .font(.caption).foregroundStyle(.orange)
@@ -95,14 +99,15 @@ struct MapScreen: View {
                 HStack {
                     Button(role: .destructive) { env.target = nil } label: {
                         Text(env.t("Clear Target", "Fjern mål")).frame(maxWidth: .infinity, minHeight: 44)
-                    }.buttonStyle(.bordered)
+                    }.buttonStyle(.bordered).accessibilityIdentifier("clearTarget")
                     Button { env.startGuidance() } label: {
                         Text(env.t("Start Navigation", "Start navigasjon")).bold()
                             .frame(maxWidth: .infinity, minHeight: 44)
-                    }.buttonStyle(.borderedProminent)
+                    }.buttonStyle(.borderedProminent).accessibilityIdentifier("startNavigation")
                 }
             } else {
                 Text(env.t("Long-press the map to set a target", "Trykk og hold på kartet for å sette et mål"))
+                    .accessibilityIdentifier("targetHint")
                     .font(.headline)
             }
             Text(env.t("© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)",

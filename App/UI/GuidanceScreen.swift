@@ -16,6 +16,7 @@ struct GuidanceScreen: View {
             VStack(spacing: 20) {
                 if let phase = env.controller.simPhase {
                     Text(env.t("Simulation", "Simulering") + ": " + phase.label(env.lang))
+                        .accessibilityIdentifier("simulationPhase")
                         .font(.headline).foregroundStyle(.black)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.yellow, in: Capsule())
@@ -29,6 +30,7 @@ struct GuidanceScreen: View {
                     .opacity(d.error == nil ? 0.25 : 1)
                     .accessibilityLabel(errorText(d))
                 Text(d.noFix ? SpeechText.noGPS(env.lang) : errorText(d))
+                    .accessibilityIdentifier("guidanceStatus")
                     .font(.system(size: statusSize, weight: .bold)).foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                 VStack(spacing: 6) {
@@ -43,11 +45,13 @@ struct GuidanceScreen: View {
                         .frame(maxWidth: .infinity, minHeight: 70)
                 }
                 .buttonStyle(.borderedProminent).tint(.blue)
+                .accessibilityIdentifier("sayDirectionButton")
                 Button { env.controller.stop() } label: {
                     Text(env.t("Stop", "Stopp")).font(.largeTitle).bold()
                         .frame(maxWidth: .infinity, minHeight: 90)
                 }
                 .buttonStyle(.borderedProminent).tint(.red)
+                .accessibilityIdentifier("stopButton")
             }
             .padding()
         }

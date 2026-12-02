@@ -363,3 +363,52 @@ private func tmpDir() -> URL {
         #expect(s.areas().first?.complete == true)
     }
 }
+
+// Covers: R1.1 (last map area), R4.9 (mono outputs), R2.2 (cancel a download)
+@Suite struct FollowUpIssueTests {
+    @Test func mapRegionIsSavedAndRestored() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = AppStorage(directory: dir)
+        #expect(s.mapRegion.load(default: nil) == nil)          // first launch: nothing saved
+        let r = MapRegion(centerLat: 62.1, centerLon: 9.3, spanLat: 0.05, spanLon: 0.08)
+        try s.mapRegion.save(r)
+        #expect(AppStorage(directory: dir).mapRegion.load(default: nil) == r)
+    }
+    @Test func mapRegionClampsBadValues() {
+        let bad = MapRegion(centerLat: 120, centerLon: -500, spanLat: 0, spanLon: 999).clamped()
+        #expect(bad.centerLat == 85 && bad.centerLon == -180)
+        #expect(bad.spanLat > 0 && bad.spanLon == 180)
+        let b = MapRegion(centerLat: 61, centerLon: 8, spanLat: 0.2, spanLon: 0.4).bounds
+        #expect(near(b.south, 60.9, 1e-9) && near(b.north, 61.1, 1e-9))
+        #expect(near(b.west, 7.8, 1e-9) && near(b.east, 8.2, 1e-9))
+    }
+    @Test func monoDetection() {
+        let stereo = AudioOutput(isHandsFree: false, channelCount: 2)
+        let one = AudioOutput(isHandsFree: false, channelCount: 1)
+        let hfp = AudioOutput(isHandsFree: true, channelCount: 2)
+        let unknown = AudioOutput(isHandsFree: false, channelCount: nil)
+        #expect(!AudioOutput.isMono([stereo]))
+        #expect(AudioOutput.isMono([one]))                    // a single AirPod, a mono speaker
+        #expect(AudioOutput.isMono([hfp]))                    // hands-free is mono whatever it reports
+        #expect(!AudioOutput.isMono([one, stereo]))           // something can still pan
+        #expect(!AudioOutput.isMono([unknown]))               // nothing reported: assume stereo
+        #expect(AudioOutput.isMono([one, unknown]))
+        #expect(!AudioOutput.isMono([]))
+    }
+    @Test func cancelStopsTheDownloadAndRemovesTheArea() async throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1])
+        let area = OfflineArea(name: "C", bounds: GeoBounds(south: 61.0, west: 8.0, north: 61.05, east: 8.1),
+                               minZoom: 10, maxZoom: 12, tileCount: 0)
+        let d = TileDownloader(store: s, delayMillis: 0, fetch: { _ in
+            try await Task.sleep(nanoseconds: 30_000_000)       // a slow tile server
+            return png
+        })
+        let run = Task { try await d.download(area) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await d.cancel()
+        await #expect(throws: DownloadError.cancelled) { try await run.value }
+        #expect(!s.exists(area.id))
+    }
+}
