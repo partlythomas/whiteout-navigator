@@ -10,6 +10,9 @@ public struct GuidanceEngine {
     static let hysteresis = 2.0
     static let turnAroundDegrees = 150.0
     static let smoothing = 0.5
+    static let stillRadius = 10.0      // metres
+    static let stillRadiusMax = 25.0   // metres, when GPS accuracy is poor
+    static let stillMaxSpeed = 1.5     // m/s; reported speed above this is real skiing, not jitter
 
     private var started: Date?
     private var lastFixTime: Date?
@@ -23,6 +26,7 @@ public struct GuidanceEngine {
     private var smoothX: Double?
     private var smoothY = 0.0
     private var stillSince: Date?
+    private var stillAnchor: Coordinate?
     private var lastStill: Date?
     public private(set) var arrived = false
 
@@ -75,16 +79,19 @@ public struct GuidanceEngine {
             else if bucket > lastBucket! + 1 { lastBucket = bucket } // moved away: re-arm
         }
 
-        // 4b. Standing-still signal (R5.5): first after one interval of standing, then every interval.
-        if s.speed >= 0, s.speed < Self.minCourseSpeed {
-            if stillSince == nil { stillSince = now }
-            if settings.stillSignalEnabled,
+        // 4b. Standing-still signal (R5.5), tolerant of GPS jitter: "still" means staying within
+        // `stillRadius` of an anchor point (widened to the GPS accuracy, capped) at a low speed.
+        // Only leaving that circle resets the timer, so jumpy positions and speed spikes do not.
+        let radius = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
+        if let a = stillAnchor, Geo.distance(a, pos) <= radius {
+            if settings.stillSignalEnabled, s.speed < Self.stillMaxSpeed,
                Self.due(lastStill ?? stillSince, now, Double(settings.stillSignalSeconds)) {
                 lastStill = now
                 cues.append(.standingStill)
             }
         } else {
-            stillSince = nil
+            stillAnchor = pos
+            stillSince = now
             lastStill = nil
         }
 

@@ -231,13 +231,36 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(count((0...65).map { still(Double($0)) }, on(30)) == [30, 60])
     }
     @Test func movingResetsTheTimer() {
+        // still at `start` for 8 s, ski 30 m north, then stand still again from 10 s
         var xs = (0...8).map { still(Double($0)) }
-        xs.append(still(9, speed: 2))                       // starts moving
-        xs += (10...25).map { still(Double($0)) }           // stops again at 10 s
-        #expect(count(xs, on(10)) == [20])
+        let moved = Coordinate(lat: start.lat + 30 / 111_195, lon: start.lon)
+        xs.append(Sample(time: at(9), position: moved, speed: 3, compassHeading: 0, compassAccuracy: 5))
+        xs += (10...25).map { Sample(time: at(Double($0)), position: moved, speed: 0,
+                                     compassHeading: 0, compassAccuracy: 5) }
+        #expect(count(xs, on(10)) == [19])
     }
-    @Test func unknownSpeedIsNotStill() {
-        #expect(count((0...30).map { still(Double($0), speed: -1) }, on(5)).isEmpty)
+    @Test func toleratesPositionJitterAndSpeedSpikes() {
+        // positions wander up to ~8 m around one spot; reported speed spikes to 1.2 m/s
+        let offsets: [(Double, Double)] = [(0, 0), (4, -3), (-6, 2), (7, 5), (-3, -8), (5, 1), (-7, -2), (2, 6)]
+        let xs: [Sample] = (0...40).map { t in
+            let (dn, de) = offsets[t % offsets.count]
+            let p = Coordinate(lat: start.lat + dn / 111_195,
+                               lon: start.lon + de / (111_195 * cos(start.lat * .pi / 180)))
+            return Sample(time: at(Double(t)), position: p, horizontalAccuracy: 8,
+                          speed: t % 3 == 0 ? 1.2 : 0.3, compassHeading: 0, compassAccuracy: 5)
+        }
+        #expect(count(xs, on(10)) == [10, 20, 30, 40])
+    }
+    @Test func skiingNeverCountsAsStill() {
+        // 2 m/s straight line: leaves the 10 m circle every 5 s
+        let xs: [Sample] = (0...60).map { t in
+            Sample(time: at(Double(t)), position: Coordinate(lat: start.lat + 2 * Double(t) / 111_195, lon: start.lon),
+                   speed: 2, course: 0)
+        }
+        #expect(count(xs, on(5)).isEmpty)
+    }
+    @Test func unknownSpeedUsesPosition() {
+        #expect(count((0...10).map { still(Double($0), speed: -1) }, on(5)) == [5, 10])
     }
     @Test func worksWithoutCompass() {
         var e = GuidanceEngine()
