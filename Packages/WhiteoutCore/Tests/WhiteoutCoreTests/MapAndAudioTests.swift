@@ -1,4 +1,4 @@
-// Covers: R2.1-R2.5, R3.5, R4.2-R4.9, R5.3
+// Covers: R2.1-R2.5, R4.2-R4.9
 import Testing
 import Foundation
 @testable import WhiteoutCore
@@ -209,15 +209,6 @@ private func tmpDir() -> URL {
     }
 }
 
-@Suite struct DeviceLogicTests {
-    @Test func headsetPresses() {
-        var h = HeadsetPressDetector()
-        #expect(h.press(at: at(0)) == .sayDirection)
-        #expect(h.press(at: at(0.6)) == .stop)
-        #expect(h.press(at: at(5)) == .sayDirection)
-        #expect(h.press(at: at(7)) == .sayDirection)
-    }
-}
 
 // Covers: R7.1 (stale fixes never re-sent), R2.6 (only real images cached, cache bounded)
 @Suite struct ReviewFixTests {

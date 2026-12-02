@@ -28,17 +28,14 @@ final class GuidanceController: ObservableObject {
     private var settings = GuidanceSettings()
     private var lastSample: Sample?
     private var tasks: [Task<Void, Never>] = []
-    private let headset: RemoteControls
     private var finishing = false
     private var starting = false
 
     /// The app passes the real device services; tests pass fakes.
-    init(location: LocationSource, audio: CueAudio? = nil, speech: Speaker? = nil,
-         headset: RemoteControls? = nil) {
+    init(location: LocationSource, audio: CueAudio? = nil, speech: Speaker? = nil) {
         self.location = location
         self.audio = audio ?? AudioCueEngine()
         self.speech = speech ?? SpeechAnnouncer()
-        self.headset = headset ?? HeadsetControls()
         self.speech.onAudioUsed = { [audio = self.audio] in audio.markNeedsRestart() }
     }
 
@@ -50,7 +47,7 @@ final class GuidanceController: ObservableObject {
     func start(target: Coordinate, settings: GuidanceSettings,
                scenario: [SimulationScenario.Step]? = nil) async -> LocationAuthResult {
         // `starting` covers the permission prompt, which can take a while: a second tap on
-        // Start must not launch a second run (duplicate loops, headset presses counted twice).
+        // Start must not launch a second run (duplicate location streams and cue loops).
         guard !isActive, !starting else { return .ok }
         starting = true
         defer { starting = false }
@@ -69,15 +66,6 @@ final class GuidanceController: ObservableObject {
         isActive = true
 
         audio.activateSession()
-        audio.startKeepAlive()
-        headset.onAction = { [weak self] action in
-            guard let self else { return }
-            switch action {
-            case .sayDirection: self.sayDirection()
-            case .stop: self.stop()
-            }
-        }
-        headset.start()
         submit(.guidanceStarted)
 
         if let steps = scenario {
@@ -116,8 +104,6 @@ final class GuidanceController: ObservableObject {
         tasks.forEach { $0.cancel() }
         tasks.removeAll()
         location.stop()
-        headset.stop()
-        audio.stopKeepAlive()
         isActive = false
         simPhase = nil
         speech.stop()

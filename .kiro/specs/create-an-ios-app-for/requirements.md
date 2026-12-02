@@ -54,7 +54,7 @@ Acceptance criteria:
 2. WHEN guidance starts, THE app SHALL play a distinct "guidance started" Cue so the skier knows it is active without looking.
 3. WHILE guidance is active, THE app SHALL keep working with the screen locked and the app in the background.
 4. WHILE guidance is active, THE app SHALL prevent the screen from showing anything that needs interaction to continue; guidance SHALL NOT pause when the screen turns off.
-5. WHEN the user taps "Stop Guidance", or the hardware volume/remote pause control is pressed twice quickly, THE app SHALL stop Cues and location updates and play a "guidance stopped" Cue.
+5. WHEN the user taps "Stop Navigation", THE app SHALL stop Cues and location updates and play a "navigation stopped" Cue. Headset or remote buttons are not used: supporting them would need audio running all trip, which costs battery (see Out of Scope).
 6. WHEN guidance is active and the user opens the app, THE app SHALL show a high-contrast screen with distance to Target, bearing, course error, and a large Stop button.
 
 ### R4. Course-correction sound signals
@@ -79,7 +79,7 @@ Acceptance criteria:
 Acceptance criteria:
 1. WHILE the speed is at or above 0.5 m/s, THE app SHALL use the GPS course as the direction of travel.
 2. WHILE the speed is below 0.5 m/s, THE app SHALL use the compass heading corrected to true north, and SHALL assume the phone's top edge points in the direction the skier faces.
-3. WHEN the user taps the "Say direction" control (or a double-tap on a connected headset button), THE app SHALL speak the course error and distance aloud, for example "Turn left, 20 degrees, 340 metres".
+3. WHEN the user taps the "Say direction" control, THE app SHALL speak the course error and distance aloud, for example "Turn left, 20 degrees, 340 metres".
 4. IF the compass accuracy is poor or uncalibrated while using it, THEN THE app SHALL play a "direction unreliable" Cue and SHALL NOT play left/right Cues based on the compass.
 5. WHERE the "Signal when standing still" setting is on (default off), WHILE the skier stays within 10 m of one spot (widened to the GPS accuracy, at most 25 m) and the reported speed is below 1.5 m/s, THE app SHALL play a distinct "standing still" Cue once per configured interval (5, 10, 15, 30 or 60 s; default 15 s). The first Cue SHALL play one interval after the skier stops. Only leaving that circle SHALL reset the timer, so GPS position jitter and short speed spikes SHALL NOT reset it. The Cue SHALL play even when the compass is unreliable.
 
@@ -149,6 +149,8 @@ Acceptance criteria:
 7. Settings saved by an older version SHALL keep working: the old speech language "English" becomes Language English, otherwise System.
 
 ## Out of Scope (first version)
+
+- Headset or remote buttons for Say direction and Stop. iOS only sends them to an app that is playing audio, so they would need a silent stream running all trip (battery, and it takes over the music controls). A Siri / App Shortcut or the Action Button is the candidate for hands-free control later.
 
 - Multiple waypoints, routes, GPX import/export.
 - Apple Watch app and Android.

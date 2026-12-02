@@ -53,8 +53,6 @@ final class AudioCueEngine: CueAudio {
         if !configured {
             engine.attach(player)
             engine.connect(player, to: engine.mainMixerNode, format: format)
-            engine.attach(silence)
-            engine.connect(silence, to: engine.mainMixerNode, format: format)
             configured = true
         }
         // After speech or an audio configuration change the engine can report "running"
@@ -67,38 +65,9 @@ final class AudioCueEngine: CueAudio {
         if !engine.isRunning {
             activateSession()
             try engine.start()
-            if keepAliveOn { playSilence() }
         }
     }
 
-    // MARK: keep-alive (headset controls, R3.5 / R5.3)
-    //
-    // iOS sends headset presses to the app that is playing audio. Cues are short and sparse,
-    // so while navigating a silent buffer loops on its own node to keep this app "playing".
-    // Costs a little battery; only runs during navigation. Needs a device check (task 37).
-
-    private let silence = AVAudioPlayerNode()
-    private var keepAliveOn = false
-
-    func startKeepAlive() {
-        keepAliveOn = true
-        idleTask?.cancel()
-        try? startIfNeeded()
-        playSilence()
-    }
-
-    func stopKeepAlive() {
-        keepAliveOn = false
-        silence.stop()
-    }
-
-    private func playSilence() {
-        guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(ToneSynth.sampleRate)) else { return }
-        buf.frameLength = buf.frameCapacity          // one second of zeros
-        silence.stop()
-        silence.scheduleBuffer(buf, at: nil, options: .loops)
-        silence.play()
-    }
 
     /// Call when something else (speech) has used the audio session.
     func markNeedsRestart() { needsRestart = true }
@@ -131,12 +100,11 @@ final class AudioCueEngine: CueAudio {
         let ms = ToneSynth.totalMillis(spec)
         busyUntil = Date().addingTimeInterval(Double(ms) / 1000 + 0.1)
 
-        // Stop the engine when idle for more than 5 s to save battery (R9),
-        // unless the keep-alive is running during navigation.
+        // Stop the engine when idle for more than 5 s to save battery (R9).
         idleTask?.cancel()
         idleTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000 + 5_000_000_000)
-            guard !Task.isCancelled, let self, !self.keepAliveOn else { return }
+            guard !Task.isCancelled, let self else { return }
             self.engine.stop()
         }
     }

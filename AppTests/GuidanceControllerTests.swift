@@ -1,4 +1,4 @@
-// Covers: R3.1, R3.5 (start/stop), R6.3 (end after arrival), R10.3, R10.4 (permission results),
+// Covers: R3.1 (start/stop), R6.3 (end after arrival), R10.3, R10.4 (permission results),
 // R11.3 (speech language fallback). Device services are fakes, so no phone is needed.
 import XCTest
 import WhiteoutCore
@@ -31,13 +31,10 @@ final class FakeAudio: CueAudio {
     var busyUntil = Date.distantPast
     var isMonoRoute = false
     private(set) var played = 0
-    private(set) var keepAlive = false
     func activateSession() {}
     func deactivateSession() {}
     func play(_ spec: ToneSpec, volume: Double) { played += 1 }
     func markNeedsRestart() {}
-    func startKeepAlive() { keepAlive = true }
-    func stopKeepAlive() { keepAlive = false }
 }
 
 @MainActor
@@ -52,21 +49,13 @@ final class FakeSpeaker: Speaker {
 }
 
 @MainActor
-final class FakeHeadset: RemoteControls {
-    var onAction: ((HeadsetPressDetector.Action) -> Void)?
-    private(set) var startCount = 0
-    func start() { startCount += 1 }
-    func stop() {}
-}
-
-@MainActor
 final class GuidanceControllerTests: XCTestCase {
     private let target = Coordinate(lat: 60.009, lon: 8)
-    private var loc: FakeLocation!, audio: FakeAudio!, speech: FakeSpeaker!, headset: FakeHeadset!
+    private var loc: FakeLocation!, audio: FakeAudio!, speech: FakeSpeaker!
 
     private func make() -> GuidanceController {
-        loc = FakeLocation(); audio = FakeAudio(); speech = FakeSpeaker(); headset = FakeHeadset()
-        let c = GuidanceController(location: loc, audio: audio, speech: speech, headset: headset)
+        loc = FakeLocation(); audio = FakeAudio(); speech = FakeSpeaker()
+        let c = GuidanceController(location: loc, audio: audio, speech: speech)
         c.arrivalStopDelay = 0.3
         return c
     }
@@ -91,10 +80,7 @@ final class GuidanceControllerTests: XCTestCase {
         XCTAssertEqual(second, .ok)
         XCTAssertTrue(c.isActive)
         XCTAssertEqual(loc.startCount, 1)
-        XCTAssertEqual(headset.startCount, 1, "headset targets registered twice would double-count presses")
-        XCTAssertTrue(audio.keepAlive)
         c.stop()
-        XCTAssertFalse(audio.keepAlive)
     }
 
     func testDeniedAndReducedAccuracyDoNotStart() async {

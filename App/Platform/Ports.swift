@@ -9,7 +9,7 @@ enum LocationAuthResult: Equatable {
     case reducedAccuracy
 }
 
-// The four device services GuidanceController drives. The app uses the real classes;
+// The three device services GuidanceController drives. The app uses the real classes;
 // tests swap in fakes so start/stop/arrival can be checked without a phone.
 
 @MainActor protocol LocationSource: AnyObject {
@@ -25,9 +25,6 @@ enum LocationAuthResult: Equatable {
     func deactivateSession()
     func play(_ spec: ToneSpec, volume: Double)
     func markNeedsRestart()
-    /// Keeps a silent stream playing while navigating, so iOS sends headset presses here.
-    func startKeepAlive()
-    func stopKeepAlive()
 }
 
 @MainActor protocol Speaker: AnyObject {
@@ -36,12 +33,6 @@ enum LocationAuthResult: Equatable {
     func say(_ text: String, language: Language)
     func stop()
     func hasVoice(_ code: String) -> Bool
-}
-
-@MainActor protocol RemoteControls: AnyObject {
-    var onAction: ((HeadsetPressDetector.Action) -> Void)? { get set }
-    func start()
-    func stop()
 }
 
 extension LocationAuthResult: Identifiable {

@@ -39,7 +39,6 @@ WhiteoutNavigator/
     LocationService.swift     CLLocationManager wrapper -> AsyncStream<Sample>
     AudioCueEngine.swift      AVAudioEngine, tone synthesis, panning
     SpeechAnnouncer.swift     AVSpeechSynthesizer
-    DeviceInputs.swift        headset controls (MPRemoteCommandCenter)
     Persistence.swift         JSON store
   Maps/
     OfflineTileStore.swift    tile files on disk, path scheme z/x/y.png
@@ -176,9 +175,9 @@ Per sample, in order:
 - A watchdog `Task` ticks every second; it feeds a "no new fix" sample so signal-loss (15 s) is detected even when no updates arrive.
 - The app disables the idle timer only while the guidance screen is visible and keeps running with the screen locked (`audio` + `location` background modes). The guidance engine runs from the location callback, which continues in the background.
 - Battery (R7.4): the app neither reads, speaks nor shows the battery level.
-- Quick stop (R3.5): `MPRemoteCommandCenter` `togglePlayPauseCommand`/`playCommand`/`pauseCommand` handlers; two presses within 1.0 s stop navigation, a single press says the direction (R5.3). iOS only sends these to the app that is playing audio, and cues are short and sparse, so while navigating `AudioCueEngine.startKeepAlive()` loops a silent buffer on its own player node (the engine is then not stopped when idle), and `MPNowPlayingInfoCenter` holds a "Whiteout Navigator" entry with playback rate 1. Both end on stop. Costs a little battery; to be confirmed on a device (task 37).
+- Stop and Say direction (R3.5, R5.3) are on-screen buttons only. Headset / remote commands were removed: iOS routes them only to an app that is playing audio, which would need a silent stream all trip. Battery wins (see Out of Scope).
 - Precise Location (R10.4): after authorization, `accuracyAuthorization == .reducedAccuracy` triggers `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Navigation")` (purpose text in `NSLocationTemporaryUsageDescriptionDictionary`, English and Norwegian). If it stays reduced, `start` returns `.reducedAccuracy` and a screen explains how to turn Precise Location on.
-- Testability: `GuidanceController` talks to `LocationSource`, `CueAudio`, `Speaker` and `RemoteControls` protocols (`App/Platform/Ports.swift`). The app passes the real classes; `GuidanceControllerTests` passes fakes to check double start, permission results, the arrival stop, stop during the arrival delay followed by a restart, and the speech-language fallback. The arrival stop timer only fires if its wait really finished, so a cancelled timer can never stop a later run.
+- Testability: `GuidanceController` talks to `LocationSource`, `CueAudio` and `Speaker` protocols (`App/Platform/Ports.swift`). The app passes the real classes; `GuidanceControllerTests` passes fakes to check double start, permission results, the arrival stop, stop during the arrival delay followed by a restart, and the speech-language fallback. The arrival stop timer only fires if its wait really finished, so a cancelled timer can never stop a later run.
 
 Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. The audio engine is stopped between cues when the gap is > 5 s and restarted before the next cue (`engine.start()` is cheap, ~10 ms). Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).
 
