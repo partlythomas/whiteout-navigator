@@ -34,7 +34,7 @@ final class OfflineOverlayTests: XCTestCase {
 
     func testSettings() {
         let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
-        XCTAssertFalse(o.canReplaceMapContent, "Apple's map must stay underneath as the last fallback")
+        XCTAssertTrue(o.canReplaceMapContent, "Apple's map must never show under the topo map")
         XCTAssertEqual(o.maximumZ, 17)
     }
 
@@ -65,7 +65,7 @@ final class OfflineOverlayTests: XCTestCase {
         XCTAssertEqual(img.size.width * img.scale, 256)
     }
 
-    func testOfflineWithNothingFailsSoAppleMapShows() {
+    func testOfflineWithNothingFailsAndStaysBlank() {
         let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
         let (d, e) = load(o, z: 13, x: 1, y: 1)
         XCTAssertNil(d)

@@ -2,10 +2,10 @@ import MapKit
 import UIKit
 import WhiteoutCore
 
-/// OpenTopoMap everywhere (R1.4, R2.3, R2.6).
+/// OpenTopoMap everywhere, Apple's map never (R1.4, R2.3, R2.6).
 /// Order: downloaded areas → tiles seen before (cache) → network, saved to the cache.
 /// Offline with no tile at this zoom, a coarser saved tile is enlarged. With nothing at all,
-/// the tile fails and Apple's map shows through underneath.
+/// the tile fails (blank, retried later when online).
 final class OfflineTileOverlay: MKTileOverlay {
     typealias Fetch = @Sendable (URL) async throws -> Data
 
@@ -38,7 +38,7 @@ final class OfflineTileOverlay: MKTileOverlay {
         self.cache = cache
         self.fetch = fetch ?? Self.liveFetch
         super.init(urlTemplate: nil)
-        canReplaceMapContent = false          // Apple's map stays underneath as the last fallback
+        canReplaceMapContent = true           // topo only: Apple's map never shows underneath
         minimumZ = 3
         maximumZ = TileMath.maxOnlineZoom
         tileSize = CGSize(width: 256, height: 256)
@@ -67,7 +67,7 @@ final class OfflineTileOverlay: MKTileOverlay {
                 try? cache.writeTile(d, for: k)
                 result(d, nil)
             } catch {
-                // Offline or refused: use a coarser saved tile, else let Apple's map show.
+                // Offline or refused: use a coarser saved tile, else leave it blank.
                 if let d = self.localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
                 else { result(nil, error) }
             }

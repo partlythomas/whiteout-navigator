@@ -27,7 +27,7 @@ Acceptance criteria:
 1. WHEN the app opens, THE app SHALL show a topographic map centred on the skier's current position (or the last known map area if no position fix exists).
 2. WHEN the user long-presses a location on the map, THE app SHALL place a Target marker there and show its distance and compass bearing from the current position.
 3. WHEN the user long-presses a different location, THE app SHALL move the Target to the new location.
-4. THE app SHALL show the OpenTopoMap topographic map, with contour lines and elevation labels, at all times when it is online or the area is saved; Apple's map SHALL only show where no topographic tile is available.
+4. THE app SHALL show only the OpenTopoMap topographic map, with contour lines and elevation labels; Apple's map SHALL NOT be shown. Where no topographic tile is available (offline and not saved), the map SHALL stay blank.
 5. WHEN the user taps "Clear Target", THE app SHALL remove the Target and stop all Cues.
 6. THE app SHALL keep the Target after the app is closed and reopened.
 7. WHEN the user taps the locate button, THE app SHALL centre the map on the current position and follow it; a second tap SHALL also turn the map with the skier's heading, and a third tap SHALL stop following. Panning the map SHALL stop following.
