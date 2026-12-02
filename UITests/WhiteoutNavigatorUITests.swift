@@ -5,12 +5,22 @@
 import XCTest
 
 final class WhiteoutNavigatorUITests: XCTestCase {
+    private var app: XCUIApplication?
+
     override func setUp() { continueAfterFailure = false }
+
+    /// Close the app after each test, so the next launch never has to kill a busy instance
+    /// (a slow CI runner then fails with "Failed to terminate").
+    override func tearDown() {
+        app?.terminate()
+        app = nil
+    }
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"] + extra
         app.launch()
+        self.app = app
         return app
     }
 

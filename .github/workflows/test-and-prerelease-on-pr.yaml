@@ -16,7 +16,7 @@ jobs:
   test:
     name: Test
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -61,6 +61,7 @@ jobs:
             -project WhiteoutNavigator.xcodeproj \
             -scheme WhiteoutNavigator \
             -destination "platform=iOS Simulator,id=${UDID}" \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO
 
   prerelease:
