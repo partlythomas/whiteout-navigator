@@ -19,7 +19,7 @@ struct MapScreen: View {
                         canShowUser: env.location.isAuthorized,
                         trackingMode: tracking,
                         heading: env.location.mapHeading,
-                        headingLine: env.settings.headingLineEnabled ? env.settings.headingLineMetres : nil,
+                        headingLine: env.settings.headingLineEnabled,
                         lang: env.lang,
                         onLongPress: { env.target = $0 },
                         onRegionChange: { env.mapRegion = $0 },

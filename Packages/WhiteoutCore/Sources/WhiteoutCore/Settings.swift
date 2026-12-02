@@ -5,7 +5,6 @@ public enum CueStyle: String, Codable, Equatable, Sendable { case tones, speech 
 public struct GuidanceSettings: Codable, Equatable, Sendable {
     public static let announceChoices = [100, 200, 500]
     public static let stillIntervalChoices = [5, 10, 15, 30, 60]
-    public static let headingLineChoices = [1000, 2000, 3000, 5000, 10000]
 
     public var deadBandDegrees: Double = 10        // 5...30
     public var arrivalRadiusMetres: Double = 25    // 10...100
@@ -18,8 +17,8 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     public var stillSignalEnabled = false
     public var stillSignalSeconds = 15             // one of stillIntervalChoices
     /// Map: draw a line from my position along my heading, with distances and degrees. Off by default.
+    /// The line is a fixed share of the screen; its distances follow the zoom.
     public var headingLineEnabled = false
-    public var headingLineMetres = 3000            // one of headingLineChoices
 
     public init() {}
 
@@ -34,8 +33,6 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
         }
         let t = stillSignalSeconds
         s.stillSignalSeconds = Self.stillIntervalChoices.min { abs($0 - t) < abs($1 - t) }!
-        let h = headingLineMetres
-        s.headingLineMetres = Self.headingLineChoices.min { abs($0 - h) < abs($1 - h) }!
         return s
     }
 
@@ -44,7 +41,7 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case deadBandDegrees, arrivalRadiusMetres, distanceAnnounceMetres, cueStyle, cueVolume,
              language, speechLanguage, stillSignalEnabled, stillSignalSeconds,
-             headingLineEnabled, headingLineMetres
+             headingLineEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -66,7 +63,6 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
         stillSignalEnabled = try c.decodeIfPresent(Bool.self, forKey: .stillSignalEnabled) ?? d.stillSignalEnabled
         stillSignalSeconds = try c.decodeIfPresent(Int.self, forKey: .stillSignalSeconds) ?? d.stillSignalSeconds
         headingLineEnabled = try c.decodeIfPresent(Bool.self, forKey: .headingLineEnabled) ?? d.headingLineEnabled
-        headingLineMetres = try c.decodeIfPresent(Int.self, forKey: .headingLineMetres) ?? d.headingLineMetres
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -80,6 +76,5 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
         try c.encode(stillSignalEnabled, forKey: .stillSignalEnabled)
         try c.encode(stillSignalSeconds, forKey: .stillSignalSeconds)
         try c.encode(headingLineEnabled, forKey: .headingLineEnabled)
-        try c.encode(headingLineMetres, forKey: .headingLineMetres)
     }
 }

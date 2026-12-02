@@ -46,11 +46,6 @@ struct SettingsScreen: View {
             Section {
                 Toggle(env.t("Heading line", "Retningslinje"), isOn: $env.settings.headingLineEnabled)
                     .accessibilityIdentifier("headingLineToggle")
-                if env.settings.headingLineEnabled {
-                    Picker(env.t("Length", "Lengde"), selection: $env.settings.headingLineMetres) {
-                        ForEach(GuidanceSettings.headingLineChoices, id: \.self) { Text(env.lang.formatDistance(Double($0))).tag($0) }
-                    }
-                }
             } header: {
                 Text(env.t("Map", "Kart"))
             } footer: {

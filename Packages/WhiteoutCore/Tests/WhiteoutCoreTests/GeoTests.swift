@@ -36,11 +36,9 @@ func near(_ a: Double, _ b: Double, _ tol: Double) -> Bool { abs(a - b) <= tol }
             #expect(near(Geo.courseError(heading: Geo.bearing(from: o, to: d), bearing: b), 0, 0.05))
         }
     }
-    @Test func headingLineSettingsClampAndOldFiles() throws {
-        var s = GuidanceSettings(); s.headingLineMetres = 1300
-        #expect(s.clamped().headingLineMetres == 1000)
+    @Test func headingLineSettingOldFiles() throws {
         let old = try JSONDecoder().decode(GuidanceSettings.self, from: Data("{}".utf8))
-        #expect(old.headingLineEnabled == false && old.headingLineMetres == 3000)
+        #expect(old.headingLineEnabled == false)
     }
     @Test func distanceUnits() {
         #expect(Language.english.formatDistance(340, units: .metric) == "340 m")

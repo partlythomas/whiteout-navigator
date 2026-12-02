@@ -27,12 +27,7 @@ final class PositionArrowView: MKAnnotationView {
     static let id = "positionArrow"
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        // Palette colour: a fixed yellow that cannot render black (tint colours can, inside map views).
-        let yellow = UIColor(red: 1.0, green: 0.84, blue: 0.0, alpha: 1)
-        let cfg = UIImage.SymbolConfiguration(pointSize: 34, weight: .bold)
-            .applying(UIImage.SymbolConfiguration(paletteColors: [yellow]))
-        image = UIImage(systemName: "location.north.fill", withConfiguration: cfg)?
-            .withRenderingMode(.alwaysOriginal)
+        image = Self.arrowImage()
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.9; layer.shadowRadius = 2; layer.shadowOffset = .zero
         canShowCallout = false
@@ -41,6 +36,27 @@ final class PositionArrowView: MKAnnotationView {
         zPriority = .max
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Drawn by hand in fixed RGB so it can never render black or take a tint.
+    private static func arrowImage() -> UIImage {
+        let size = CGSize(width: 40, height: 40)
+        let img = UIGraphicsImageRenderer(size: size).image { _ in
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 20, y: 3))
+            path.addLine(to: CGPoint(x: 35, y: 36))
+            path.addLine(to: CGPoint(x: 20, y: 28))
+            path.addLine(to: CGPoint(x: 5, y: 36))
+            path.close()
+            path.lineJoinStyle = .round
+            UIColor(red: 1.0, green: 0.84, blue: 0.0, alpha: 1).setFill()
+            path.fill()
+            UIColor.black.setStroke()
+            path.lineWidth = 2.5
+            path.stroke()
+        }
+        return img.withRenderingMode(.alwaysOriginal)
+    }
+
     /// `heading` and `mapHeading` in degrees from north; nil heading = unknown, shown faded.
     func point(heading: Double?, mapHeading: Double) {
         alpha = heading == nil ? 0.5 : 1
@@ -60,8 +76,8 @@ struct MapView: UIViewRepresentable {
     let trackingMode: MKUserTrackingMode
     /// My heading in degrees from north; nil = unknown.
     var heading: Double? = nil
-    /// Length in metres of the heading line; nil = line off.
-    var headingLine: Int? = nil
+    /// Draw the heading line. Its on-screen length is fixed; its distances follow the zoom.
+    var headingLine = false
     var lang: Language = .english
     var onLongPress: (Coordinate) -> Void
     var onRegionChange: (MapRegion) -> Void
@@ -190,6 +206,7 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapViewDidChangeVisibleRegion(_ m: MKMapView) {
+            refreshHeading(m)
             if let v = m.view(for: m.userLocation) as? PositionArrowView {
                 v.point(heading: parent.heading, mapHeading: m.camera.heading)
             }
@@ -201,24 +218,30 @@ struct MapView: UIViewRepresentable {
             if let v = m.view(for: m.userLocation) as? PositionArrowView {
                 v.point(heading: parent.heading, mapHeading: m.camera.heading)
             }
-            guard let metres = parent.headingLine, let h = parent.heading,
+            guard parent.headingLine, let h = parent.heading,
                   let u = m.userLocation.location?.coordinate else {
                 clearHeadingLine(m); return
             }
-            let key = "\(Int((h / 2).rounded()))|\(metres)|\(parent.lang.rawValue)|"
+            // 40% of the screen's short side, so the line looks the same size at every zoom
+            // and stays on screen whichever way it points.
+            guard m.bounds.width > 0 else { return }
+            let metresPerPoint = m.visibleMapRect.size.width / Double(m.bounds.width)
+                * MKMetersPerMapPointAtLatitude(u.latitude)
+            let metres = max(10, metresPerPoint * Double(min(m.bounds.width, m.bounds.height)) * 0.4)
+            let key = "\(Int((h / 2).rounded()))|\(Int((log(metres) * 40).rounded()))|\(parent.lang.rawValue)|"
                 + String(format: "%.4f,%.4f", u.latitude, u.longitude)
             guard key != headingKey else { return }
             headingKey = key
             m.overlays.compactMap { $0 as? HeadingLine }.forEach { m.removeOverlay($0) }
             m.annotations.compactMap { $0 as? HeadingLabelAnnotation }.forEach { m.removeAnnotation($0) }
             let me = Coordinate(lat: u.latitude, lon: u.longitude)
-            let mid = Geo.destination(from: me, bearing: h, metres: Double(metres) / 2)
-            let end = Geo.destination(from: me, bearing: h, metres: Double(metres))
+            let mid = Geo.destination(from: me, bearing: h, metres: metres / 2)
+            let end = Geo.destination(from: me, bearing: h, metres: metres)
             var pts = [u, CLLocationCoordinate2D(latitude: end.lat, longitude: end.lon)]
             m.addOverlay(HeadingLine(coordinates: &pts, count: 2), level: .aboveLabels)
             let deg = String(format: "%03d°", Int(h.rounded()) % 360)
-            m.addAnnotation(HeadingLabelAnnotation(mid, text: parent.lang.formatDistance(Double(metres) / 2)))
-            m.addAnnotation(HeadingLabelAnnotation(end, text: parent.lang.formatDistance(Double(metres)) + " · " + deg))
+            m.addAnnotation(HeadingLabelAnnotation(mid, text: parent.lang.formatDistance(metres / 2)))
+            m.addAnnotation(HeadingLabelAnnotation(end, text: parent.lang.formatDistance(metres) + " · " + deg))
         }
 
         private func clearHeadingLine(_ m: MKMapView) {
