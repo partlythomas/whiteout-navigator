@@ -4,7 +4,7 @@ import os
 import WhiteoutCore
 
 /// Wraps CLLocationManager and produces engine `Sample`s (design section 8).
-final class LocationService: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class LocationService: NSObject, ObservableObject, CLLocationManagerDelegate, LocationSource {
     @Published private(set) var status: CLAuthorizationStatus
     /// Last known position, also updated while browsing the map (when permission already exists).
     @Published private(set) var lastPosition: Coordinate?
@@ -50,15 +50,24 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         }
     }
 
-    /// Asks When In Use, then Always (R10.2). Returns false when denied (R10.3).
-    func ensureAuthorized() async -> Bool {
+    /// Asks When In Use, then Always (R10.2). Denied → `.denied` (R10.3). With "Precise Location"
+    /// off it asks iOS for temporary full accuracy; still reduced → `.reducedAccuracy` (R10.4).
+    func ensureAuthorized() async -> LocationAuthResult {
         if status == .notDetermined {
             manager.requestWhenInUseAuthorization()
             for _ in 0..<600 where status == .notDetermined { try? await Task.sleep(nanoseconds: 100_000_000) }
         }
+        guard isAuthorized else { return .denied }
         if status == .authorizedWhenInUse { manager.requestAlwaysAuthorization() }
-        return isAuthorized
+        if manager.accuracyAuthorization == .reducedAccuracy {
+            try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: Self.accuracyPurposeKey)
+            if manager.accuracyAuthorization == .reducedAccuracy { return .reducedAccuracy }
+        }
+        return .ok
     }
+
+    /// Key in Info.plist's NSLocationTemporaryUsageDescriptionDictionary.
+    static let accuracyPurposeKey = "Navigation"
 
     func start() -> AsyncStream<Sample> {
         stop()

@@ -2,3 +2,4 @@
 "CFBundleDisplayName" = "Whiteout Navigator";
 "NSLocationWhenInUseUsageDescription" = "Whiteout Navigator bruker posisjonen din til å si hvilken vei du skal svinge mot målet.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Navigasjonen må fortsette når skjermen er av og telefonen ligger i lomma, så appen trenger posisjonen din i bakgrunnen.";
+"Navigation" = "Navigasjonen trenger den nøyaktige posisjonen din for å si hvilken vei du skal svinge. Uten nøyaktig posisjon kan den være kilometer feil.";

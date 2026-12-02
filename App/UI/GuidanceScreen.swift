@@ -4,6 +4,10 @@ import WhiteoutCore
 /// High-contrast screen shown while guidance runs (R3.6, R9.3).
 struct GuidanceScreen: View {
     @EnvironmentObject var env: AppEnvironment
+    // Large by default for cold hands and a quick glance; all scale with Dynamic Type.
+    @ScaledMetric(relativeTo: .largeTitle) private var arrowSize: CGFloat = 140
+    @ScaledMetric(relativeTo: .title) private var statusSize: CGFloat = 34
+    @ScaledMetric(relativeTo: .largeTitle) private var distanceSize: CGFloat = 44
 
     var body: some View {
         let d = env.controller.display
@@ -19,17 +23,17 @@ struct GuidanceScreen: View {
                 }
                 Spacer()
                 Image(systemName: "location.north.fill")
-                    .font(.system(size: 140))
+                    .font(.system(size: arrowSize))
                     .foregroundStyle(.yellow)
                     .rotationEffect(.degrees(d.error ?? 0))
                     .opacity(d.error == nil ? 0.25 : 1)
                     .accessibilityLabel(errorText(d))
                 Text(d.noFix ? SpeechText.noGPS(env.lang) : errorText(d))
-                    .font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
+                    .font(.system(size: statusSize, weight: .bold)).foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                 VStack(spacing: 6) {
                     Text(d.distance.map { env.lang.formatDistance($0, kmDecimals: 2) } ?? "-")
-                        .font(.system(size: 44, weight: .heavy))
+                        .font(.system(size: distanceSize, weight: .heavy)).minimumScaleFactor(0.5).lineLimit(1)
                     Text(infoText(d)).font(.title3)
                 }
                 .foregroundStyle(.white)

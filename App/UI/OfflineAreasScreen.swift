@@ -55,7 +55,9 @@ struct OfflineAreasScreen: View {
                             }
                         }
                         .swipeActions {
-                            Button(env.t("Delete", "Slett"), role: .destructive) { env.delete(a) }
+                            if a.id != env.downloadingAreaID {
+                                Button(env.t("Delete", "Slett"), role: .destructive) { env.delete(a) }
+                            }
                         }
                     }
                 }

@@ -2,7 +2,7 @@ import AVFoundation
 import WhiteoutCore
 
 @MainActor
-final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate {
+final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate, Speaker {
     private let synth = AVSpeechSynthesizer()
 
     /// Called when speech starts and ends, so the tone engine can restart cleanly afterwards.
@@ -28,6 +28,9 @@ final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func stop() { synth.stopSpeaking(at: .immediate) }
+
+    /// True when the phone has a voice for this language (e.g. "nb-NO").
+    func hasVoice(_ code: String) -> Bool { AVSpeechSynthesisVoice(language: code) != nil }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
         Task { @MainActor in self.onAudioUsed?() }

@@ -18,9 +18,9 @@ final class GuidanceController: ObservableObject {
     /// Current part of the scripted trip while simulating, else nil.
     @Published private(set) var simPhase: SimulationScenario.Phase?
 
-    let location: LocationService
-    let audio = AudioCueEngine()
-    let speech = SpeechAnnouncer()
+    let location: LocationSource
+    let audio: CueAudio
+    let speech: Speaker
 
     private var engine = GuidanceEngine()
     private var scheduler = CueScheduler()
@@ -28,30 +28,37 @@ final class GuidanceController: ObservableObject {
     private var settings = GuidanceSettings()
     private var lastSample: Sample?
     private var tasks: [Task<Void, Never>] = []
-    private let headset = HeadsetControls()
+    private let headset: RemoteControls
     private var finishing = false
     private var starting = false
 
-    init(location: LocationService) {
+    /// The app passes the real device services; tests pass fakes.
+    init(location: LocationSource, audio: CueAudio? = nil, speech: Speaker? = nil,
+         headset: RemoteControls? = nil) {
         self.location = location
-        speech.onAudioUsed = { [audio] in audio.markNeedsRestart() }
+        self.audio = audio ?? AudioCueEngine()
+        self.speech = speech ?? SpeechAnnouncer()
+        self.headset = headset ?? HeadsetControls()
+        self.speech.onAudioUsed = { [audio = self.audio] in audio.markNeedsRestart() }
     }
 
     // MARK: start / stop
 
-    /// Returns false when location permission is denied (R10.3).
+    /// Returns `.denied` or `.reducedAccuracy` when location cannot work (R10.3, R10.4).
     /// `scenario` feeds a scripted trip instead of GPS (debug mode), played at 2x speed.
+    @discardableResult
     func start(target: Coordinate, settings: GuidanceSettings,
-               scenario: [SimulationScenario.Step]? = nil) async -> Bool {
+               scenario: [SimulationScenario.Step]? = nil) async -> LocationAuthResult {
         // `starting` covers the permission prompt, which can take a while: a second tap on
         // Start must not launch a second run (duplicate loops, headset presses counted twice).
-        guard !isActive, !starting else { return true }
+        guard !isActive, !starting else { return .ok }
         starting = true
         defer { starting = false }
         if scenario == nil {
-            guard await location.ensureAuthorized() else { return false }
+            let auth = await location.ensureAuthorized()
+            guard auth == .ok else { return auth }
         }
-        guard !isActive else { return true }
+        guard !isActive else { return .ok }
         self.target = target
         self.settings = settings.clamped()
         engine = GuidanceEngine()
@@ -62,6 +69,7 @@ final class GuidanceController: ObservableObject {
         isActive = true
 
         audio.activateSession()
+        audio.startKeepAlive()
         headset.onAction = { [weak self] action in
             guard let self else { return }
             switch action {
@@ -100,7 +108,7 @@ final class GuidanceController: ObservableObject {
                 self?.pump()
             }
         })
-        return true
+        return .ok
     }
 
     func stop(announce: Bool = true) {
@@ -109,6 +117,7 @@ final class GuidanceController: ObservableObject {
         tasks.removeAll()
         location.stop()
         headset.stop()
+        audio.stopKeepAlive()
         isActive = false
         simPhase = nil
         speech.stop()
@@ -151,12 +160,19 @@ final class GuidanceController: ObservableObject {
 
         if engine.arrived, !finishing {
             finishing = true
+            let delay = arrivalStopDelay
             tasks.append(Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                // Only stop if the wait really finished: a cancelled task (the user already
+                // stopped, maybe restarted) must not stop a later run.
+                guard (try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))) != nil,
+                      !Task.isCancelled else { return }
                 self?.stop(announce: false)
             })
         }
     }
+
+    /// Seconds between "Target reached" and the automatic end of navigation (R6.3).
+    var arrivalStopDelay: TimeInterval = 6
 
     private func submit(_ cue: Cue) { scheduler.submit(cue, at: Date()) }
 
@@ -189,8 +205,11 @@ final class GuidanceController: ObservableObject {
         }
     }
 
-    /// Language for speech, resolved from the setting (R11).
-    var language: Language { settings.language.resolved() }
+    /// Language for speech (R11.3): the chosen language, or English when the phone has no voice
+    /// for it, so an English voice never reads Norwegian words.
+    var language: Language {
+        SpeechText.speechLanguage(for: settings.language.resolved(), hasVoice: speech.hasVoice)
+    }
 
     private var lastSpokenTurn = Date.distantPast
 

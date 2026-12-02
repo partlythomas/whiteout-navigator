@@ -19,6 +19,8 @@ public enum Cue: Equatable, Sendable {
     case distanceCall(Int)
     /// Spoken after the arrival tone (R6.2). Always spoken.
     case targetReached
+    /// Spoken once when within twice the arrival radius (R6.5). Always spoken.
+    case nearTarget
 }
 
 /// One input tick for the engine. `position == nil` means "no fix".

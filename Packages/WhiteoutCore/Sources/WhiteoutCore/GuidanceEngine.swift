@@ -15,6 +15,8 @@ public struct GuidanceEngine {
     static let stillMaxSpeed = 1.5     // m/s; reported speed above this is real skiing, not jitter
     static let signalLostRepeatSeconds = 30.0
     static let arrivalFixes = 2        // consecutive accurate fixes inside the radius
+    static let arrivalAccuracyFloor = 30.0   // metres: accuracy always accepted for arrival
+    private var nearAnnounced = false
 
     private var started: Date?
     private var lastFixTime: Date?
@@ -77,7 +79,10 @@ public struct GuidanceEngine {
         // within the radius, so one jumpy fix cannot end navigation while the skier is still far off.
         // A compass update re-sends the same fix; it must not count as a second one.
         let dist = Geo.distance(pos, target)
-        if dist <= settings.arrivalRadiusMetres, s.horizontalAccuracy <= settings.arrivalRadiusMetres {
+        let radius = settings.arrivalRadiusMetres
+        // Accuracy is good enough when it is within the radius, or within 30 m for small radii:
+        // under trees or in a whiteout 15-30 m is normal, and refusing it would mean never arriving.
+        if dist <= radius, s.horizontalAccuracy <= max(radius, Self.arrivalAccuracyFloor) {
             if newFix { insideCount += 1 }
             if insideCount >= Self.arrivalFixes {
                 arrived = true
@@ -87,6 +92,15 @@ public struct GuidanceEngine {
             }
         } else {
             insideCount = 0
+        }
+
+        // 3b. Nearly there (R6.5): once within twice the radius, so the last metres are not
+        // turn cues alone. Re-armed after moving more than three radii away.
+        if dist <= 2 * radius, !nearAnnounced {
+            nearAnnounced = true
+            cues.append(.nearTarget)
+        } else if dist > 3 * radius {
+            nearAnnounced = false
         }
 
         // 4. Distance announcements (R6.1)
@@ -102,8 +116,8 @@ public struct GuidanceEngine {
         // 4b. Standing-still signal (R5.5), tolerant of GPS jitter: "still" means staying within
         // `stillRadius` of an anchor point (widened to the GPS accuracy, capped) at a low speed.
         // Only leaving that circle resets the timer, so jumpy positions and speed spikes do not.
-        let radius = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
-        if let a = stillAnchor, Geo.distance(a, pos) <= radius {
+        let stillR = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
+        if let a = stillAnchor, Geo.distance(a, pos) <= stillR {
             // The anchor is the average of the positions while standing, so one jittery
             // first fix does not push later fixes outside the circle. Only new fixes count.
             if newFix {

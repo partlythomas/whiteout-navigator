@@ -11,6 +11,12 @@ public enum SpeechText {
 
     public static func roundedMetres(_ d: Double) -> Int { Int((d / 10).rounded() * 10) }
 
+    /// The language to SPEAK in (R11.3): the chosen one when the phone has a voice for it,
+    /// otherwise English, so an English voice never reads Norwegian words.
+    public static func speechLanguage(for L: Language, hasVoice: (String) -> Bool) -> Language {
+        hasVoice(L.voiceCode) ? L : .english
+    }
+
     /// Distance rounded to 10 m, e.g. "340 metres" / "340 meter".
     public static func distance(_ metres: Double, _ L: Language = .english) -> String {
         "\(roundedMetres(metres)) \(L.t("metres", "meter"))"
@@ -35,6 +41,7 @@ public enum SpeechText {
         case .guidanceStopped: return L.t("Navigation stopped", "Navigasjon stoppet")
         case .distanceCall(let m): return distance(Double(m), L)
         case .targetReached: return targetReached(L)
+        case .nearTarget: return L.t("Nearly there", "Nesten fremme")
         case .arrived: return nil            // the arrival tone is followed by "Target reached"
         case .onCourseTick: return nil       // a spoken word every 10 s would be too much
         case .speak(let s): return s
@@ -45,7 +52,7 @@ public enum SpeechText {
     /// Distance calls, "Target reached" and free text are spoken in both styles.
     public static func spoken(_ cue: Cue, style: CueStyle, error: Double?, language L: Language) -> String? {
         switch cue {
-        case .speak, .distanceCall, .targetReached: return text(for: cue, error: error, language: L)
+        case .speak, .distanceCall, .targetReached, .nearTarget: return text(for: cue, error: error, language: L)
         default: return style == .speech ? text(for: cue, error: error, language: L) : nil
         }
     }
@@ -74,6 +81,7 @@ public enum SpeechText {
             (L.t("Navigation started", "Navigasjon startet"), .guidanceStarted),
             (L.t("Navigation stopped", "Navigasjon stoppet"), .guidanceStopped),
             (L.t("Distance call", "Avstand"), .distanceCall(800)),
+            (L.t("Nearly there", "Nesten fremme"), .nearTarget),
             (L.t("Arrived", "Fremme"), .targetReached),
         ]
         for (label, cue) in others { out.append((label, text(for: cue, error: nil, language: L)!)) }

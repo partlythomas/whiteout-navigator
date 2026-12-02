@@ -39,10 +39,10 @@ struct TestSoundsScreen: View {
                 Text(env.t("Tones", "Toner"))
             }
             Section {
-                ForEach(SpeechText.examples(env.lang), id: \.label) { item in
+                ForEach(SpeechText.examples(env.controller.language), id: \.label) { item in
                     Button {
                         prepare()
-                        env.controller.speech.say(item.text, language: env.lang)
+                        env.controller.speech.say(item.text, language: env.controller.language)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.label)

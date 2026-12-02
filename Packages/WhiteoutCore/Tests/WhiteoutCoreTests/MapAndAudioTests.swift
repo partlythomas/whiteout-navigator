@@ -307,3 +307,68 @@ private func tmpDir() -> URL {
         #expect(e.process(b, target: target, settings: GuidanceSettings()).contains(.arrived))
     }
 }
+
+// Covers: R6.2, R6.5 (arrival in normal GPS conditions, "nearly there"), R11.3 (voice fallback),
+// R2.4 (deleting an area while it downloads)
+@Suite struct ThirdReviewTests {
+    private func near(_ m: Double) -> Coordinate { Coordinate(lat: 60.009 - m / 111_195, lon: 8) }
+    private func fix(_ t: Double, _ p: Coordinate, acc: Double) -> Sample {
+        Sample(time: at(t), position: p, horizontalAccuracy: acc, speed: 2, course: 0)
+    }
+
+    @Test func arrivesWith30mAccuracyAnd25mRadius() {
+        var e = GuidanceEngine()
+        _ = e.process(fix(0, near(11), acc: 30), target: target, settings: GuidanceSettings())
+        #expect(e.process(fix(1, near(11), acc: 30), target: target, settings: GuidanceSettings()) == [.arrived, .targetReached])
+    }
+    @Test func largeRadiusUsesItsOwnAccuracyLimit() {
+        var s = GuidanceSettings(); s.arrivalRadiusMetres = 40
+        var e = GuidanceEngine()
+        _ = e.process(fix(0, near(20), acc: 38), target: target, settings: s)
+        #expect(e.process(fix(1, near(20), acc: 38), target: target, settings: s).contains(.arrived))
+    }
+    @Test func nearTargetOnceThenReArmed() {
+        var e = GuidanceEngine()
+        var times: [Int] = []
+        // radius 25: 2x = 50 m, re-armed beyond 75 m
+        let path: [Double] = [200, 60, 45, 40, 90, 45, 30]
+        for (t, m) in path.enumerated()
+        where e.process(fix(Double(t), near(m), acc: 5), target: target, settings: GuidanceSettings()).contains(.nearTarget) {
+            times.append(t)
+        }
+        #expect(times == [2, 5])
+        #expect(SpeechText.text(for: .nearTarget, error: nil, language: .norwegian) == "Nesten fremme")
+        #expect(SpeechText.spoken(.nearTarget, style: .tones, error: nil, language: .english) == "Nearly there")
+    }
+    @Test func speechFallsBackToEnglishWithoutANorwegianVoice() {
+        #expect(SpeechText.speechLanguage(for: .norwegian, hasVoice: { _ in false }) == .english)
+        #expect(SpeechText.speechLanguage(for: .norwegian, hasVoice: { $0 == "nb-NO" }) == .norwegian)
+        #expect(SpeechText.speechLanguage(for: .english, hasVoice: { _ in true }) == .english)
+    }
+    @Test func deletingAnAreaWhileItDownloadsDoesNotBringItBack() async throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1])
+        let area = OfflineArea(name: "D", bounds: GeoBounds(south: 61.0, west: 8.0, north: 61.05, east: 8.1),
+                               minZoom: 10, maxZoom: 12, tileCount: 0)
+        let id = area.id
+        let d = TileDownloader(store: s, delayMillis: 0, fetch: { _ in
+            try? s.delete(id)          // the user deletes it mid-download
+            return png
+        })
+        await #expect(throws: DownloadError.self) { try await d.download(area) }
+        #expect(!s.exists(id))
+        #expect(s.areas().isEmpty)
+    }
+    @Test func saveOnlyIfPresentNeverResurrects() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        let a = OfflineArea(name: "A", bounds: GeoBounds(south: 61, west: 8, north: 61.01, east: 8.01), tileCount: 1)
+        #expect(try !s.save(a, onlyIfPresent: true))
+        #expect(s.areas().isEmpty)
+        try s.save(a)
+        var b = a; b.complete = true
+        #expect(try s.save(b, onlyIfPresent: true))
+        #expect(s.areas().first?.complete == true)
+    }
+}

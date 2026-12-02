@@ -2,8 +2,9 @@ import UIKit
 import MediaPlayer
 import WhiteoutCore
 
-/// Headset button: one press says the direction, two quick presses stop guidance (R3.5, R5.3).
-final class HeadsetControls {
+/// Headset button: one press says the direction, two quick presses stop navigation (R3.5, R5.3).
+/// Works together with AudioCueEngine's keep-alive: iOS only routes presses to the app that plays.
+final class HeadsetControls: RemoteControls {
     var onAction: ((HeadsetPressDetector.Action) -> Void)?
     private var detector = HeadsetPressDetector()
     private var targets: [(MPRemoteCommand, Any)] = []
@@ -22,7 +23,9 @@ final class HeadsetControls {
             targets.append((cmd, t))
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: "Whiteout Navigator"
+            MPMediaItemPropertyTitle: "Whiteout Navigator",
+            MPNowPlayingInfoPropertyPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyIsLiveStream: true,
         ]
     }
 

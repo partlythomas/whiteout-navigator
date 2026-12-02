@@ -28,8 +28,8 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 13. Implement tone synthesis in `AudioCueEngine`: build `AVAudioPCMBuffer`s for every row of the cue table (§7) with 5 ms attack/release, including sweeps and the click after right cues. Tests count zero crossings to check frequencies and check buffer durations. (R4.2–R4.8)
 - [x] 14. Implement playback in `AudioCueEngine`: `AVAudioEngine` with a player node and mixer, pan −1/0/+1 per cue, volume from settings, engine stops when idle for more than 5 s and restarts before the next cue. Add `AVAudioSession` setup (`.playback`, duck others, notify others on deactivate). Tests check the pan values; verify sound manually in the simulator. (§7; R4.2, R4.3, R8.1)
 - [x] 15. Implement mono-route detection and the pitch-glide fallback (left falls, right rises, same rhythms). Observe `routeChangeNotification`. (§7; R4.9)
-- [x] 16. Implement `CueScheduler`: one slot, priority safety > turn > tick, drop tone cues older than 2 s while speech plays. Unit tests for priority and dropping. (§7)
-- [x] 17. Implement `SpeechAnnouncer` (`AVSpeechSynthesizer`, system language with English fallback) and speech cue style: "Left 30" / "Right 45" rounded to 5°, safety cues keep tones. Handle audio interruptions and restart the engine when an interruption ends. (§7; R8.2, R8.3)
+- [x] 16. Implement `CueScheduler`: one slot, priority safety > speech > turn > tick, oldest first; only stale (> 2 s) turn and tick tones are dropped, never safety cues or speech. Unit tests for priority, arrival order and dropping. (§7)
+- [x] 17. Implement `SpeechAnnouncer` (`AVSpeechSynthesizer`, voice for the chosen language; when that voice is missing, speech switches to the English phrases) and the speech cue style: every cue except the on-course tick and the arrival tone is spoken, "Left 30" / "Right 45" rounded to 5°. Handle audio interruptions and restart the tone engine after speech or an interruption. (§7; R8.2, R8.3, R11.3)
 - [x] 18. Build the `TestSoundsScreen` that plays every cue on demand. (R8.4)
 
 ## Phase E: Location, background and device inputs
@@ -46,8 +46,8 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 
 - [x] 25. Implement `TileMath` (lat/lon ↔ tile index, tile ranges per zoom for bounds, tile count, size estimate at 20 KB per tile, OpenTopoMap limit of 250 detailed tiles at zoom 13+). Tests with known tile indices. (§9; R2.1, R2.2)
 - [x] 26. Implement `OfflineTileStore` (path scheme `Tiles/<z>/<x>/<y>.png`, `areas.json`, area records, reference-counted delete that keeps tiles used by other areas). Tests with a temporary directory. (§9; R2.4)
-- [x] 27. Implement `TileDownloader` (actor, 2 connections per host, 100 ms spacing, User-Agent, skip existing tiles, 3 retries with backoff, progress stream, cancel, resume). Tests with a stubbed `URLProtocol`. (§9; R2.1, R2.2)
-- [x] 28. Implement `OfflineTileOverlay` (`MKTileOverlay` subclass reading from disk, transparent placeholder on miss, no network, zoom 10–15, replaces map content). Test the tile path lookup and the miss behaviour. (§9; R2.3)
+- [x] 27. Implement `TileDownloader` (actor, 100 ms spacing, User-Agent, skip existing tiles and count their size, 3 retries with backoff, PNG/JPEG only, progress closure, cancel, resume and retry under the same area id, stop if the area is deleted meanwhile). Tests use an injected fetch closure. (§9; R2.1, R2.2, R2.7)
+- [x] 28. Implement `OfflineTileOverlay` (`MKTileOverlay` subclass: downloaded areas → browse cache → OpenTopoMap over the network, saved to the cache; offline, a coarser saved tile enlarged; nothing saved → blank; zoom 3–17; replaces Apple's map). App tests cover each path with an injected fetch. (§9; R1.4, R2.3, R2.6)
 
 ## Phase G: User interface
 
@@ -64,6 +64,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 ## Phase H: Integration and verification
 
 - [ ] 35. Wire everything in `AppEnvironment` and the app entry point; confirm the full flow in the simulator with a GPX route: set Target, start guidance, hear cues, arrive, guidance ends. (§1; R1–R6)
+- [x] 36b. Fix the third PR #1 review: arrival accepts accuracy up to max(radius, 30 m) and says "Nearly there" at 2 × radius; Precise Location off is detected and explained; a silent keep-alive stream while navigating so headset presses reach the app; English phrases when no Norwegian voice is installed; no area deletion or resurrection during a download; GuidanceController driven through protocols with fake-based tests; guidance screen text scales with Dynamic Type; stale spec text corrected. (§6, §8, §9, §10; R2.7, R3.5, R6.2, R6.5, R10.4, R11.3)
 - [x] 36a. Fix the PR #1 review findings: no stale fix re-sent on compass updates, safety cues beat speech and are never dropped, arrival needs two accurate fixes, repeated "signal lost", image-only tiles and a bounded browse cache, fast offline tile fallback, no double start, passive location after a trip, render-path disk reads removed, docs and privacy text corrected, tile source decision recorded. (§7, §8, §9, §14; R6.2, R7.1, R10.1)
 - [x] 36. Add a requirement-traceability header to each test file and run all unit tests (`swift test` for the core, Xcode tests for the rest). Fix failures. (§13)
 - [ ] 37. Run the manual device checklist and record results in `docs/device-test-results.md`: 1-hour locked-screen run (battery ≤ 10%/h), headphones in and out, Bluetooth mono route, glove tapping, audible over wind, airplane-mode offline map use, headset double-press stop. (§13; R3.3, R4.8, R5.3, R9.1)

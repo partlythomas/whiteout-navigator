@@ -17,7 +17,10 @@ final class AppEnvironment: ObservableObject {
     }
     @Published var flags: AppFlags { didSet { try? storage.flags.save(flags) } }
     @Published var areasVersion = 0
-    @Published var showPermissionDenied = false
+    /// Why location cannot work right now (denied, or Precise Location off), shown as a sheet.
+    @Published var permissionProblem: LocationAuthResult?
+    /// The area being downloaded, so it cannot be deleted mid-download.
+    @Published private(set) var downloadingAreaID: UUID?
     @Published var downloadProgress: DownloadProgress?
     @Published var downloadError: String?
 
@@ -71,8 +74,8 @@ final class AppEnvironment: ObservableObject {
     func startGuidance() {
         guard let t = target else { return }
         Task {
-            let ok = await controller.start(target: t, settings: settings)
-            if !ok { showPermissionDenied = true }
+            let result = await controller.start(target: t, settings: settings)
+            if result != .ok { permissionProblem = result }
         }
     }
 
@@ -106,6 +109,7 @@ final class AppEnvironment: ObservableObject {
         downloadError = nil
         let d = TileDownloader(store: tileStore)
         downloader = d
+        downloadingAreaID = area.id
         downloadProgress = DownloadProgress(done: 0, failed: 0, total: area.tileCount, bytes: 0)
         Task {
             do {
@@ -122,6 +126,7 @@ final class AppEnvironment: ObservableObject {
             }
             downloadProgress = nil
             downloader = nil
+            downloadingAreaID = nil
             reloadAreas(); areasVersion += 1
         }
     }
@@ -129,7 +134,15 @@ final class AppEnvironment: ObservableObject {
     func cancelDownload() { Task { await downloader?.cancel() } }
 
     func delete(_ area: OfflineArea) {
+        // The area being downloaded cannot be deleted (the screen hides the action too);
+        // cancel the download first, which removes it.
+        guard area.id != downloadingAreaID else { cancelDownload(); return }
         try? tileStore.delete(area.id)
         reloadAreas(); areasVersion += 1
+    }
+
+    /// True when Norwegian is chosen but the phone has no Norwegian voice, so speech is English (R11.3).
+    var norwegianVoiceMissing: Bool {
+        lang == .norwegian && controller.language == .english
     }
 }

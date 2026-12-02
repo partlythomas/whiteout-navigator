@@ -67,11 +67,13 @@ public actor TileDownloader {
         var p = DownloadProgress(done: 0, failed: 0, total: tiles.count, bytes: 0)
         try store.save(a)
 
-        for k in tiles {
+        for (i, k) in tiles.enumerated() {
             if cancelled {
                 try store.delete(a.id)
                 throw DownloadError.cancelled
             }
+            // The area was deleted while downloading: stop, and never bring it back.
+            if i % 10 == 0, !store.exists(a.id) { throw DownloadError.cancelled }
             if store.hasTile(k) {
                 p.done += 1
                 p.bytes += store.tileBytes(k)      // keep the area's real size after a retry
@@ -86,7 +88,7 @@ public actor TileDownloader {
         }
         a.bytes = p.bytes
         a.complete = p.failed == 0
-        try store.save(a)
+        guard try store.save(a, onlyIfPresent: true) else { throw DownloadError.cancelled }
         return a
     }
 

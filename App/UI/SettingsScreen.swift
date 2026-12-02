@@ -12,11 +12,18 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
-            Section(env.t("Language", "Språk")) {
+            Section {
                 Picker(env.t("Language", "Språk"), selection: $env.settings.language) {
                     Text(env.t("System", "System")).tag(LanguageChoice.system)
                     Text("English").tag(LanguageChoice.english)
                     Text("Norsk").tag(LanguageChoice.norwegian)
+                }
+            } header: {
+                Text(env.t("Language", "Språk"))
+            } footer: {
+                if env.norwegianVoiceMissing {
+                    Text("Ingen norsk stemme er installert, så appen snakker engelsk. Installer en i Innstillinger → Tilgjengelighet → Opplest innhold → Stemmer.")
+                        .foregroundStyle(.orange)
                 }
             }
             Section(env.t("Course", "Kurs")) {

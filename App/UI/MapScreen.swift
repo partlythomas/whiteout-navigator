@@ -58,14 +58,14 @@ struct MapScreen: View {
             .fullScreenCover(isPresented: .constant(!env.flags.safetyNoticeAccepted)) {
                 SafetyNoticeView().environmentObject(env)
             }
-            .sheet(isPresented: $env.showPermissionDenied) { PermissionDeniedView() }
+            .sheet(item: $env.permissionProblem) { problem in PermissionDeniedView(problem: problem) }
         }
     }
 
     /// Tap: follow my position. Tap again: also turn the map with my heading. Tap again: stop.
     private var locateButton: some View {
         Button {
-            guard env.location.requestForLocate() else { env.showPermissionDenied = true; return }
+            guard env.location.requestForLocate() else { env.permissionProblem = .denied; return }
             switch tracking {
             case .none: tracking = .follow
             case .follow: tracking = .followWithHeading
@@ -125,14 +125,23 @@ struct MapScreen: View {
 
 struct PermissionDeniedView: View {
     @EnvironmentObject var env: AppEnvironment
+    let problem: LocationAuthResult
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "location.slash").font(.system(size: 48))
-            Text(env.t("Location is off", "Posisjon er slått av")).font(.title2).bold()
-            Text(env.t("Navigation cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so navigation keeps working with the screen off.",
-                       "Navigasjon virker ikke uten posisjonen din. Slå på Posisjon for denne appen i Innstillinger. Velg «Alltid» så navigasjonen fortsetter når skjermen er av."))
-                .multilineTextAlignment(.center)
+            Image(systemName: problem == .reducedAccuracy ? "location.circle" : "location.slash")
+                .font(.system(size: 48))
+            if problem == .reducedAccuracy {
+                Text(env.t("Precise Location is off", "Nøyaktig posisjon er av")).font(.title2).bold()
+                Text(env.t("With Precise Location off, your position can be kilometres wrong, so navigation cannot work. In Settings, open this app, tap Location and turn on Precise Location.",
+                           "Uten nøyaktig posisjon kan posisjonen din være kilometer feil, så navigasjon virker ikke. I Innstillinger, åpne denne appen, trykk Posisjon og slå på Nøyaktig posisjon."))
+                    .multilineTextAlignment(.center)
+            } else {
+                Text(env.t("Location is off", "Posisjon er slått av")).font(.title2).bold()
+                Text(env.t("Navigation cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so navigation keeps working with the screen off.",
+                           "Navigasjon virker ikke uten posisjonen din. Slå på Posisjon for denne appen i Innstillinger. Velg «Alltid» så navigasjonen fortsetter når skjermen er av."))
+                    .multilineTextAlignment(.center)
+            }
             Button(env.t("Open Settings", "Åpne Innstillinger")) {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             }

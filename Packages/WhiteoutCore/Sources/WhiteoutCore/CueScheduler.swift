@@ -16,7 +16,7 @@ public struct CueScheduler {
              .guidanceStarted, .guidanceStopped: return .safety
         case .turn, .turnAround, .backOnCourse: return .turn
         case .onCourseTick, .standingStill: return .tick
-        case .speak, .distanceCall, .targetReached: return .speech
+        case .speak, .distanceCall, .targetReached, .nearTarget: return .speech
         }
     }
 

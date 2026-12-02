@@ -89,9 +89,10 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. WHILE guidance is active, THE app SHALL speak the remaining distance at every configured interval (default every 200 m) and when the skier asks via "Say direction".
-2. WHEN two consecutive fixes, each with a horizontal accuracy no worse than the arrival radius, are within the arrival radius of the Target (default 25 m), THE app SHALL play a distinct "arrived" Cue followed by the spoken "Target reached". A single fix, or fixes less accurate than the radius, SHALL NOT end navigation.
+2. WHEN two consecutive distinct GPS fixes are within the arrival radius of the Target (default 25 m), each with a horizontal accuracy no worse than the larger of the radius and 30 m, THE app SHALL play a distinct "arrived" Cue followed by the spoken "Target reached". A single fix, a compass update re-sending the same fix, or fixes less accurate than that SHALL NOT end navigation.
 3. WHEN the Target is reached, THE app SHALL stop course Cues and end guidance automatically.
 4. THE app SHALL let the user change the arrival radius (10–100 m) and the distance announcement interval (off, 100 m, 200 m, 500 m).
+5. WHEN the skier first comes within twice the arrival radius, THE app SHALL speak "Nearly there" once; it SHALL say it again only after the skier has moved more than three radii away.
 
 ### R7. Signal quality and safety alerts
 
@@ -132,6 +133,7 @@ Acceptance criteria:
 1. THE app SHALL NOT send location data, Targets or settings to any server. Map tiles are fetched from the tile server, which therefore sees the map area being viewed; the About screen SHALL say so.
 2. THE app SHALL request location permission only after a user action: "When In Use" on the first tap of the locate button or the first guidance start, whichever comes first, and "Always" only when the user starts guidance, each with a plain explanation of why the position is needed.
 3. WHEN location permission is denied, THE app SHALL show a screen explaining that guidance cannot work and how to enable it in Settings.
+4. IF "Precise Location" is off, THEN THE app SHALL ask iOS for temporary full accuracy with a plain explanation, and IF it stays off, SHALL not start navigation and SHALL show a screen explaining how to turn Precise Location on.
 
 ### R11. Language
 
@@ -140,7 +142,7 @@ Acceptance criteria:
 Acceptance criteria:
 1. THE app SHALL offer a Language setting with the choices System (default), English and Norsk.
 2. WHERE the Language is System, THE app SHALL use Norwegian (bokmål) when the phone's first preferred language is Norwegian (nb, nn or no), and English otherwise.
-3. THE chosen language SHALL apply to all on-screen text and to all speech, including turn phrases, status phrases, distance calls, "Target reached" and "Say direction". Speech SHALL use a Norwegian voice (nb-NO) for Norwegian and fall back to English if no Norwegian voice is installed.
+3. THE chosen language SHALL apply to all on-screen text and to all speech, including turn phrases, status phrases, distance calls, "Target reached" and "Say direction". Speech SHALL use a Norwegian voice (nb-NO) for Norwegian. IF no Norwegian voice is installed, THEN speech SHALL switch to the English phrases with an English voice (never Norwegian words read by an English voice), and Settings SHALL say so and where to install a voice.
 4. WHEN the user changes the Language, THE app SHALL switch text and speech at once, without a restart.
 5. THE app SHALL format numbers for the language (for example "1,4 km" in Norwegian).
 6. THE system location permission prompts SHALL be available in English and Norwegian; they follow the phone's language, because iOS shows them.

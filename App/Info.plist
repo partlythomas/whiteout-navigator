@@ -27,6 +27,11 @@
 	<string>1</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Navigation must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>Navigation</key>
+		<string>Navigation needs your precise position to tell you which way to turn. With Precise Location off it can be kilometres wrong.</string>
+	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Whiteout Navigator uses your position to tell you which way to turn toward your target.</string>
 	<key>UIBackgroundModes</key>

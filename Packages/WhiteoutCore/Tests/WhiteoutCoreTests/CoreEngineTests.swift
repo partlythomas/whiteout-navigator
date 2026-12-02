@@ -335,7 +335,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
             "Left 20", "Left 45", "Left 80", "Right 20", "Right 45", "Right 80",
             "Turn around", "On course", "Standing still", "Direction unreliable", "GPS signal lost",
             "GPS signal back", "Low GPS accuracy", "Navigation started", "Navigation stopped",
-            "800 metres", "Target reached",
+            "800 metres", "Nearly there", "Target reached",
             "Turn left, 20 degrees, 340 metres", "Turn right, 45 degrees, 340 metres",
             "On course, 340 metres", "Turn around, 340 metres", "Direction unreliable, 340 metres",
             "No GPS signal", "No position yet",

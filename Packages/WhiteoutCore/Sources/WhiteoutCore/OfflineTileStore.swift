@@ -79,15 +79,26 @@ public final class OfflineTileStore {
         try data.write(to: u, options: .atomic)
     }
 
-    public func areas() -> [OfflineArea] { areasStore.load(default: []) }
-
-    public func save(_ area: OfflineArea) throws {
-        var all = areas()
-        if let i = all.firstIndex(where: { $0.id == area.id }) { all[i] = area } else { all.append(area) }
-        try areasStore.save(all)
+    public func areas() -> [OfflineArea] {
+        lock.lock(); defer { lock.unlock() }
+        return areasStore.load(default: [])
     }
 
-    /// True when some saved area covers the coordinate.
+    public func exists(_ id: UUID) -> Bool { areas().contains { $0.id == id } }
+
+    /// Inserts or replaces an area record. With `onlyIfPresent`, a record that was deleted
+    /// meanwhile is NOT brought back; returns false in that case.
+    @discardableResult
+    public func save(_ area: OfflineArea, onlyIfPresent: Bool = false) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        var all = areasStore.load(default: [])
+        if let i = all.firstIndex(where: { $0.id == area.id }) { all[i] = area }
+        else if onlyIfPresent { return false }
+        else { all.append(area) }
+        try areasStore.save(all)
+        return true
+    }
+
     /// True when some complete saved area covers the coordinate.
     public func isCovered(_ c: Coordinate) -> Bool {
         areas().contains { $0.complete && TileMath.contains($0.bounds, c) }
@@ -100,7 +111,8 @@ public final class OfflineTileStore {
 
     /// Removes the area and only the tiles that no other area needs (R2.4).
     public func delete(_ id: UUID) throws {
-        let all = areas()
+        lock.lock(); defer { lock.unlock() }
+        let all = areasStore.load(default: [])
         guard let area = all.first(where: { $0.id == id }) else { return }
         let rest = all.filter { $0.id != id }
         var kept = Set<TileKey>()
@@ -111,4 +123,7 @@ public final class OfflineTileStore {
         }
         try areasStore.save(rest)
     }
+
+    /// Serialises every read-modify-write of areas.json (downloader actor vs. main actor).
+    private let lock = NSLock()
 }
