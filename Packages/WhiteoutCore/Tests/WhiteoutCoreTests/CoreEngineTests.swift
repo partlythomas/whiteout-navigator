@@ -385,9 +385,10 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(SpeechText.spoken(.onCourseTick, style: .speech, error: nil, language: L) == nil)
     }
     @Test func distanceFormatting() {
-        #expect(Language.norwegian.formatDistance(1450) == "1,4 km" || Language.norwegian.formatDistance(1450) == "1,5 km")
-        #expect(Language.english.formatDistance(1500) == "1.5 km")
-        #expect(Language.norwegian.formatDistance(340) == "340 m")
+        #expect(Language.norwegian.formatDistance(1450, kmDecimals: 1, units: .metric) == "1,4 km"
+                || Language.norwegian.formatDistance(1450, kmDecimals: 1, units: .metric) == "1,5 km")
+        #expect(Language.english.formatDistance(1500, kmDecimals: 1, units: .metric) == "1.5 km")
+        #expect(Language.norwegian.formatDistance(340, units: .metric) == "340 m")
     }
     @Test func oldSpeechLanguageKeyMigrates() throws {
         let en = #"{"speechLanguage":"en-US"}"#, none = #"{"cueVolume":0.5}"#

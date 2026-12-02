@@ -15,16 +15,30 @@ public enum Language: String, Codable, Equatable, Sendable, CaseIterable {
         self == .english ? english : norwegian
     }
 
-    /// "1.4 km" / "1,4 km", "340 m".
-    public func formatDistance(_ metres: Double, kmDecimals: Int = 1) -> String {
-        if metres >= 1000 {
-            let f = NumberFormatter()
-            f.locale = locale
-            f.minimumFractionDigits = kmDecimals
-            f.maximumFractionDigits = kmDecimals
-            return "\(f.string(from: NSNumber(value: metres / 1000)) ?? "\(metres / 1000)") km"
+    /// Short distances in metres (feet), longer ones in km (miles) with two decimals:
+    /// "340 m", "1.45 km" / "1,45 km", "820 ft", "1.20 mi". Units follow the phone by default.
+    public func formatDistance(_ metres: Double, kmDecimals: Int = 2, units: UnitSystem = .system) -> String {
+        let f = NumberFormatter()
+        f.locale = locale
+        f.minimumFractionDigits = kmDecimals
+        f.maximumFractionDigits = kmDecimals
+        func num(_ v: Double) -> String { f.string(from: NSNumber(value: v)) ?? "\(v)" }
+        switch units {
+        case .metric:
+            return metres >= 1000 ? "\(num(metres / 1000)) km" : "\(Int(metres.rounded())) m"
+        case .imperial:
+            let feet = metres * 3.280839895
+            return feet >= 528 ? "\(num(metres / 1609.344)) mi" : "\(Int(feet.rounded())) ft"
         }
-        return "\(Int(metres)) m"
+    }
+}
+
+/// Kilometres or miles. `.system` follows the phone's region setting.
+public enum UnitSystem: Equatable, Sendable {
+    case metric, imperial
+
+    public static var system: UnitSystem {
+        Locale.current.measurementSystem == .metric ? .metric : .imperial
     }
 }
 

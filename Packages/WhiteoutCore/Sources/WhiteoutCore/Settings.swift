@@ -5,7 +5,7 @@ public enum CueStyle: String, Codable, Equatable, Sendable { case tones, speech 
 public struct GuidanceSettings: Codable, Equatable, Sendable {
     public static let announceChoices = [100, 200, 500]
     public static let stillIntervalChoices = [5, 10, 15, 30, 60]
-    public static let headingLineChoices = [500, 1000, 2000, 5000]
+    public static let headingLineChoices = [1000, 2000, 3000, 5000, 10000]
 
     public var deadBandDegrees: Double = 10        // 5...30
     public var arrivalRadiusMetres: Double = 25    // 10...100
@@ -19,7 +19,7 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     public var stillSignalSeconds = 15             // one of stillIntervalChoices
     /// Map: draw a line from my position along my heading, with distances and degrees. Off by default.
     public var headingLineEnabled = false
-    public var headingLineMetres = 2000            // one of headingLineChoices
+    public var headingLineMetres = 3000            // one of headingLineChoices
 
     public init() {}
 

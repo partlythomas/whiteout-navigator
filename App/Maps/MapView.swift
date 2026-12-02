@@ -27,9 +27,12 @@ final class PositionArrowView: MKAnnotationView {
     static let id = "positionArrow"
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        // Palette colour: a fixed yellow that cannot render black (tint colours can, inside map views).
+        let yellow = UIColor(red: 1.0, green: 0.84, blue: 0.0, alpha: 1)
         let cfg = UIImage.SymbolConfiguration(pointSize: 34, weight: .bold)
+            .applying(UIImage.SymbolConfiguration(paletteColors: [yellow]))
         image = UIImage(systemName: "location.north.fill", withConfiguration: cfg)?
-            .withTintColor(.systemYellow, renderingMode: .alwaysOriginal)
+            .withRenderingMode(.alwaysOriginal)
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.9; layer.shadowRadius = 2; layer.shadowOffset = .zero
         canShowCallout = false

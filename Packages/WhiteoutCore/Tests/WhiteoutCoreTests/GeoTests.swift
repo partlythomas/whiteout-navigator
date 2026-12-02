@@ -40,6 +40,13 @@ func near(_ a: Double, _ b: Double, _ tol: Double) -> Bool { abs(a - b) <= tol }
         var s = GuidanceSettings(); s.headingLineMetres = 1300
         #expect(s.clamped().headingLineMetres == 1000)
         let old = try JSONDecoder().decode(GuidanceSettings.self, from: Data("{}".utf8))
-        #expect(old.headingLineEnabled == false && old.headingLineMetres == 2000)
+        #expect(old.headingLineEnabled == false && old.headingLineMetres == 3000)
+    }
+    @Test func distanceUnits() {
+        #expect(Language.english.formatDistance(340, units: .metric) == "340 m")
+        #expect(Language.english.formatDistance(1450, units: .metric) == "1.45 km")
+        #expect(Language.norwegian.formatDistance(1450, units: .metric) == "1,45 km")
+        #expect(Language.english.formatDistance(100, units: .imperial) == "328 ft")
+        #expect(Language.english.formatDistance(1609.344, units: .imperial) == "1.00 mi")
     }
 }
