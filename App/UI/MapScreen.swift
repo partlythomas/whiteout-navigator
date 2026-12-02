@@ -87,7 +87,7 @@ struct MapScreen: View {
             if let t = env.target {
                 VStack(spacing: 2) {
                     Text(targetSummary(t)).font(.headline)
-                    if !env.tileStore.isCovered(t) {
+                    if !env.isCovered(t) {
                         Text(env.t("No offline map at this target", "Ingen offline-kart ved dette målet"))
                             .font(.caption).foregroundStyle(.orange)
                     }

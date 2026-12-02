@@ -30,6 +30,7 @@ final class GuidanceController: ObservableObject {
     private var tasks: [Task<Void, Never>] = []
     private let headset = HeadsetControls()
     private var finishing = false
+    private var starting = false
 
     init(location: LocationService) {
         self.location = location
@@ -42,10 +43,15 @@ final class GuidanceController: ObservableObject {
     /// `scenario` feeds a scripted trip instead of GPS (debug mode), played at 2x speed.
     func start(target: Coordinate, settings: GuidanceSettings,
                scenario: [SimulationScenario.Step]? = nil) async -> Bool {
-        guard !isActive else { return true }
+        // `starting` covers the permission prompt, which can take a while: a second tap on
+        // Start must not launch a second run (duplicate loops, headset presses counted twice).
+        guard !isActive, !starting else { return true }
+        starting = true
+        defer { starting = false }
         if scenario == nil {
             guard await location.ensureAuthorized() else { return false }
         }
+        guard !isActive else { return true }
         self.target = target
         self.settings = settings.clamped()
         engine = GuidanceEngine()

@@ -88,7 +88,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. WHILE guidance is active, THE app SHALL speak the remaining distance at every configured interval (default every 200 m) and when the skier asks via "Say direction".
-2. WHEN the skier comes within the arrival radius of the Target (default 25 m), THE app SHALL play a distinct "arrived" Cue and speak "Target reached".
+2. WHEN two consecutive fixes, each with a horizontal accuracy no worse than the arrival radius, are within the arrival radius of the Target (default 25 m), THE app SHALL play a distinct "arrived" Cue followed by the spoken "Target reached". A single fix, or fixes less accurate than the radius, SHALL NOT end navigation.
 3. WHEN the Target is reached, THE app SHALL stop course Cues and end guidance automatically.
 4. THE app SHALL let the user change the arrival radius (10–100 m) and the distance announcement interval (off, 100 m, 200 m, 500 m).
 
@@ -97,7 +97,7 @@ Acceptance criteria:
 **User story:** As a skier, I want to be told when the app cannot be trusted, so that I do not follow bad guidance.
 
 Acceptance criteria:
-1. IF no GPS fix has been received for 15 seconds while guidance is active, THEN THE app SHALL play a "signal lost" Cue and SHALL stop course Cues until a fix returns.
+1. IF no GPS fix has been received for 15 seconds while guidance is active, THEN THE app SHALL play a "signal lost" Cue, SHALL repeat it every 30 seconds while the loss lasts, and SHALL stop course Cues until a fix returns. Compass updates SHALL NOT count as a fix: a position older than 2 seconds is never reused as current.
 2. WHEN the GPS fix returns, THE app SHALL play a "signal restored" Cue.
 3. IF the horizontal accuracy is worse than 50 m, THEN THE app SHALL play a "low accuracy" warning once per minute until accuracy improves.
 4. THE app SHALL NOT speak or show the battery level.
@@ -128,7 +128,7 @@ Acceptance criteria:
 **User story:** As a user, I want my location to stay on my device, so that my privacy is protected.
 
 Acceptance criteria:
-1. THE app SHALL NOT send location data, Targets or settings to any server.
+1. THE app SHALL NOT send location data, Targets or settings to any server. Map tiles are fetched from the tile server, which therefore sees the map area being viewed; the About screen SHALL say so.
 2. THE app SHALL request location permission only after a user action: "When In Use" on the first tap of the locate button or the first guidance start, whichever comes first, and "Always" only when the user starts guidance, each with a plain explanation of why the position is needed.
 3. WHEN location permission is denied, THE app SHALL show a screen explaining that guidance cannot work and how to enable it in Settings.
 

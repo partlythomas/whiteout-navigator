@@ -88,8 +88,8 @@ struct AboutView: View {
                            "Et navigasjonshjelpemiddel. Det erstatter ikke kart, kompass, opplæring eller skredutstyr."))
                 Text(env.t("Map data © OpenStreetMap contributors, SRTM. Map style © OpenTopoMap (CC-BY-SA).",
                            "Kartdata © OpenStreetMap-bidragsytere, SRTM. Kartstil © OpenTopoMap (CC-BY-SA)."))
-                Text(env.t("Location data stays on your phone. The only network use is downloading map tiles.",
-                           "Posisjonsdata blir på telefonen. Appen bruker bare nettet til å laste ned kartfliser."))
+                Text(env.t("Your position, target and settings stay on your phone. Map tiles are fetched from OpenTopoMap, so its server can see which map area you look at.",
+                           "Posisjonen din, målet og innstillingene blir på telefonen. Kartfliser hentes fra OpenTopoMap, så tjeneren deres kan se hvilket kartområde du ser på."))
             }.padding()
         }
         .navigationTitle(env.t("About", "Om"))

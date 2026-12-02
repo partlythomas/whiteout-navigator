@@ -84,7 +84,8 @@ private func tmpDir() -> URL {
     @Test func downloadsAllAndResumes() async throws {
         let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let s = OfflineTileStore(root: dir)
-        let d = TileDownloader(store: s, delayMillis: 0, fetch: { _ in Data(repeating: 7, count: 100) })
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data(repeating: 7, count: 92)
+        let d = TileDownloader(store: s, delayMillis: 0, fetch: { _ in png })
         let area = OfflineArea(name: "S", bounds: small, minZoom: 10, maxZoom: 12, tileCount: 0)
         let done = try await d.download(area)
         #expect(done.complete)
@@ -142,6 +143,21 @@ private func tmpDir() -> URL {
         #expect(s.next(at: at(13), speechPlaying: true) == nil)
         #expect(s.next(at: at(13), speechPlaying: false) == nil)
     }
+    @Test func safetyBeatsSpeechSoArrivalToneComesFirst() {
+        var s = CueScheduler()
+        s.submit(.arrived, at: at(0))
+        s.submit(.targetReached, at: at(0))
+        #expect(s.next(at: at(0), speechPlaying: false) == .arrived)
+        #expect(s.next(at: at(0), speechPlaying: false) == .targetReached)
+        s.submit(.distanceCall(400), at: at(1)); s.submit(.signalLost, at: at(1))
+        #expect(s.next(at: at(1), speechPlaying: false) == .signalLost)
+    }
+    @Test func safetySurvivesLongSpeech() {
+        var s = CueScheduler()
+        s.submit(.signalLost, at: at(0))
+        #expect(s.next(at: at(5), speechPlaying: true) == nil)     // waits for speech to end ...
+        #expect(s.next(at: at(6), speechPlaying: false) == .signalLost)   // ... and is not dropped
+    }
 }
 
 @Suite struct ToneTests {
@@ -193,5 +209,61 @@ private func tmpDir() -> URL {
         #expect(h.press(at: at(0.6)) == .stop)
         #expect(h.press(at: at(5)) == .sayDirection)
         #expect(h.press(at: at(7)) == .sayDirection)
+    }
+}
+
+// Covers: R7.1 (stale fixes never re-sent), R2.6 (only real images cached, cache bounded)
+@Suite struct ReviewFixTests {
+    private func fix(_ t: Double) -> LocationFix {
+        LocationFix(coordinate: start, horizontalAccuracy: 5, speed: 2, course: 0, timestamp: at(t))
+    }
+    @Test func compassUpdatesDoNotResendAnOldFix() {
+        #expect(SampleCombiner.sample(fix: fix(0), compassHeading: 10, compassAccuracy: 5, now: at(1)).position == start)
+        let s = SampleCombiner.sample(fix: fix(0), compassHeading: 10, compassAccuracy: 5, now: at(3))
+        #expect(s.position == nil)
+        #expect(s.compassHeading == 10)
+        #expect(SampleCombiner.sample(fix: nil, compassHeading: nil, compassAccuracy: nil, now: at(0)).position == nil)
+    }
+    @Test func signalLostFiresWhileTheCompassKeepsUpdating() {
+        // GPS stops after t=0; compass callbacks keep coming 4 times a second
+        var e = GuidanceEngine()
+        var lost = false
+        for i in 0...(20 * 4) {
+            let now = at(Double(i) / 4)
+            let s = SampleCombiner.sample(fix: fix(0), compassHeading: Double(i % 20), compassAccuracy: 5, now: now)
+            lost = lost || e.process(s, target: target, settings: GuidanceSettings()).contains(.signalLost)
+        }
+        #expect(lost)
+    }
+    @Test func onlyImagesCountAsTiles() {
+        #expect(OfflineTileStore.isImage(Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0])))
+        #expect(OfflineTileStore.isImage(Data([0xFF, 0xD8, 0xFF, 0xE0])))
+        #expect(!OfflineTileStore.isImage(Data("<html>Log in to Wi-Fi</html>".utf8)))
+        #expect(!OfflineTileStore.isImage(Data()))
+    }
+    @Test func captivePortalPageMarksTileFailed() async throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        let d = TileDownloader(store: s, delayMillis: 0, retries: 1, fetch: { _ in Data("<html>portal</html>".utf8) })
+        let area = OfflineArea(name: "S", bounds: GeoBounds(south: 61.0, west: 8.0, north: 61.01, east: 8.01),
+                               minZoom: 10, maxZoom: 10, tileCount: 0)
+        let r = try await d.download(area)
+        #expect(!r.complete)
+        #expect(!s.hasTile(TileKey(z: 10, x: TileMath.tileX(lon: 8.005, z: 10), y: TileMath.tileY(lat: 61.005, z: 10))))
+    }
+    @Test func pruneRemovesOldAndExtraTiles() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        for i in 0..<10 {
+            let k = TileKey(z: 14, x: i, y: 0)
+            try s.writeTile(Data([UInt8(i)]), for: k)
+            // tile i was last used i days ago
+            try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-Double(i) * 86_400)],
+                                                  ofItemAtPath: s.tileURL(k).path)
+        }
+        // older than 7.5 days: tiles 8 and 9 go; then keep the newest 5 of the rest
+        #expect(s.prune(maxTiles: 5, maxAge: 7.5 * 86_400) == 5)
+        for i in 0..<5 { #expect(s.hasTile(TileKey(z: 14, x: i, y: 0))) }
+        for i in 5..<10 { #expect(!s.hasTile(TileKey(z: 14, x: i, y: 0))) }
     }
 }

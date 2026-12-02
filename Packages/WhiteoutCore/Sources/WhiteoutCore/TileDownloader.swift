@@ -91,7 +91,8 @@ public actor TileDownloader {
 
     private func fetchWithRetry(_ u: URL) async -> Data? {
         for attempt in 0..<max(1, retries) {
-            if let d = try? await fetch(u) { return d }
+            // Only real image bytes count; anything else is a failed tile, never saved.
+            if let d = try? await fetch(u), OfflineTileStore.isImage(d) { return d }
             if attempt < retries - 1 && delayNanos > 0 {
                 try? await Task.sleep(nanoseconds: delayNanos * UInt64(1 << attempt))
             }

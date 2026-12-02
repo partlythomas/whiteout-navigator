@@ -47,12 +47,22 @@ final class OfflineOverlayTests: XCTestCase {
 
     func testNetworkTileIsCachedForOfflineUse() throws {
         let cache = store()
+        let tile = png()
         let o = OfflineTileOverlay(areas: store(), cache: cache, fetch: { url in
             XCTAssertTrue(url.absoluteString.contains("tile.opentopomap.org/14/100/200.png"))
-            return Data([1, 2, 3])
+            return tile
         })
-        XCTAssertEqual(load(o, z: 14, x: 100, y: 200).0, Data([1, 2, 3]))
-        XCTAssertEqual(cache.readTile(TileKey(z: 14, x: 100, y: 200)), Data([1, 2, 3]))
+        XCTAssertEqual(load(o, z: 14, x: 100, y: 200).0, tile)
+        XCTAssertEqual(cache.readTile(TileKey(z: 14, x: 100, y: 200)), tile)
+    }
+
+    func testNonImageBodyIsNeverCached() throws {
+        let cache = store()
+        let o = OfflineTileOverlay(areas: store(), cache: cache, fetch: { _ in Data("<html>Wi-Fi login</html>".utf8) })
+        let (d, e) = load(o, z: 14, x: 5, y: 6)
+        XCTAssertNil(d)
+        XCTAssertNotNil(e)
+        XCTAssertNil(cache.readTile(TileKey(z: 14, x: 5, y: 6)))
     }
 
     func testOfflineEnlargesCoarserTile() throws {

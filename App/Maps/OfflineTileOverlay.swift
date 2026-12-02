@@ -1,4 +1,5 @@
 import MapKit
+import Network
 import UIKit
 import WhiteoutCore
 
@@ -20,7 +21,7 @@ final class OfflineTileOverlay: MKTileOverlay {
     static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.httpMaximumConnectionsPerHost = 2
-        c.timeoutIntervalForRequest = 15
+        c.timeoutIntervalForRequest = 6       // weak mountain signal: fall back quickly
         c.httpAdditionalHeaders = ["User-Agent": "WhiteoutNavigator/1.0 (iOS ski navigation app)"]
         return URLSession(configuration: c)
     }()
@@ -60,18 +61,47 @@ final class OfflineTileOverlay: MKTileOverlay {
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let k = TileKey(z: path.z, x: path.x, y: path.y)
         if let d = areas.readTile(k) ?? cache.readTile(k) { result(d, nil); return }
+        // No network at all: answer from disk at once instead of waiting for a timeout.
+        if !Self.reachability.isOnline {
+            if let d = localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
+            else { result(nil, URLError(.notConnectedToInternet)) }
+            return
+        }
         let url = URL(string: "https://\(["a", "b", "c"][(path.x + path.y) % 3]).tile.opentopomap.org/\(path.z)/\(path.x)/\(path.y).png")!
         Task { [cache, fetch] in
             do {
                 let d = try await fetch(url)
+                // Only real images are kept; a captive-portal page served with 200 is not a tile.
+                guard OfflineTileStore.isImage(d) else { throw URLError(.cannotDecodeContentData) }
                 try? cache.writeTile(d, for: k)
                 result(d, nil)
             } catch {
-                // Offline or refused: use a coarser saved tile, else leave it blank.
+                // Weak signal or refused: use a coarser saved tile, else leave it blank.
                 if let d = self.localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
                 else { result(nil, error) }
             }
         }
+    }
+
+    /// Browse-cache limits: a normal viewer cache, bounded and expiring (design section 9).
+    static let cacheMaxTiles = 2000
+    static let cacheMaxAge: TimeInterval = 7 * 86_400
+
+    /// Network state, so offline loads never wait for a timeout.
+    static let reachability = Reachability()
+
+    final class Reachability: @unchecked Sendable {
+        private let monitor = NWPathMonitor()
+        private let lock = NSLock()
+        private var online = true
+        init() {
+            monitor.pathUpdateHandler = { [weak self] p in
+                guard let self else { return }
+                self.lock.lock(); self.online = p.status == .satisfied; self.lock.unlock()
+            }
+            monitor.start(queue: DispatchQueue(label: "whiteout.reachability"))
+        }
+        var isOnline: Bool { lock.lock(); defer { lock.unlock() }; return online }
     }
 
     /// Cuts the part of a coarser tile that covers (x, y) at `levels` finer zoom and scales it to 256 px.

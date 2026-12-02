@@ -1,11 +1,12 @@
 import Foundation
 
-/// Decides which cue plays next (design section 7): safety > turn > tick, stale tones dropped.
+/// Decides which cue plays next (design section 7): safety > speech > turn > tick.
+/// Stale turn and tick tones are dropped; safety cues and speech are never dropped.
 public struct CueScheduler {
     public static let staleSeconds = 2.0
 
     public enum Priority: Int, Comparable {
-        case tick = 0, turn = 1, safety = 2, speech = 3
+        case tick = 0, turn = 1, speech = 2, safety = 3
         public static func < (a: Priority, b: Priority) -> Bool { a.rawValue < b.rawValue }
     }
 
@@ -25,16 +26,14 @@ public struct CueScheduler {
 
     public mutating func submit(_ cue: Cue, at time: Date) { pending.append((cue, time)) }
 
-    /// Next cue to play. While speech plays only speech is released; old tones are dropped.
+    /// Next cue to play. Nothing is released while speech plays; meanwhile only stale
+    /// turn/tick tones are dropped, never safety cues or speech.
     public mutating func next(at now: Date, speechPlaying: Bool) -> Cue? {
-        if speechPlaying {
-            pending.removeAll { Self.priority(of: $0.cue) != .speech && now.timeIntervalSince($0.time) > Self.staleSeconds }
-            return nil
-        }
         pending.removeAll { c in
             let p = Self.priority(of: c.cue)
-            return p != .speech && p != .safety && now.timeIntervalSince(c.time) > Self.staleSeconds
+            return (p == .turn || p == .tick) && now.timeIntervalSince(c.time) > Self.staleSeconds
         }
+        if speechPlaying { return nil }
         guard !pending.isEmpty else { return nil }
         // Highest priority first, oldest first within a priority.
         var best = 0

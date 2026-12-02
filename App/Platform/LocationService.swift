@@ -1,5 +1,6 @@
 import CoreLocation
 import Combine
+import os
 import WhiteoutCore
 
 /// Wraps CLLocationManager and produces engine `Sample`s (design section 8).
@@ -71,19 +72,20 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         return AsyncStream { cont in
             self.continuation = cont
             // Watchdog: report "no fix" so signal loss is noticed even without callbacks (R7.1).
-            self.watchdog = Task { [weak self] in
+            // Runs on the main actor, like the delegate callbacks, so the state is never shared
+            // across threads.
+            self.watchdog = Task { @MainActor [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     guard let self else { return }
-                    if Date().timeIntervalSince(self.lastUpdate) > 2 {
-                        self.continuation?.yield(Sample(time: Date(), position: nil))
-                    }
+                    if Date().timeIntervalSince(self.lastUpdate) > SampleCombiner.maxFixAge { self.emit() }
                 }
             }
         }
     }
 
     func stop() {
+        let wasGuiding = guiding
         guiding = false
         watchdog?.cancel(); watchdog = nil
         continuation?.finish(); continuation = nil
@@ -91,20 +93,23 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.stopUpdatingLocation()
         manager.allowsBackgroundLocationUpdates = false
         manager.showsBackgroundLocationIndicator = false
+        // Keep the map's own position fresh after a trip.
+        if wasGuiding { startPassiveIfAllowed() }
     }
 
+    /// Sends the latest state. A fix older than 2 s goes out as "no fix", so compass updates
+    /// never re-send an old position as if it were current (R7.1).
     private func emit() {
-        guard guiding, let loc = lastLocation, loc.horizontalAccuracy >= 0 else { return }
+        guard guiding else { return }
         let h = lastHeading
         let compass: Double? = (h?.trueHeading ?? -1) >= 0 ? h?.trueHeading : nil
-        continuation?.yield(Sample(
-            time: Date(),
-            position: Coordinate(lat: loc.coordinate.latitude, lon: loc.coordinate.longitude),
-            horizontalAccuracy: loc.horizontalAccuracy,
-            speed: loc.speed,
-            course: loc.course >= 0 ? loc.course : nil,
-            compassHeading: compass,
-            compassAccuracy: h?.headingAccuracy))
+        let fix = lastLocation.map {
+            LocationFix(coordinate: Coordinate(lat: $0.coordinate.latitude, lon: $0.coordinate.longitude),
+                        horizontalAccuracy: $0.horizontalAccuracy, speed: $0.speed,
+                        course: $0.course >= 0 ? $0.course : nil, timestamp: $0.timestamp)
+        }
+        continuation?.yield(SampleCombiner.sample(fix: fix, compassHeading: compass,
+                                                  compassAccuracy: h?.headingAccuracy, now: Date()))
     }
 
     // MARK: CLLocationManagerDelegate
@@ -133,5 +138,9 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     /// A calibration pop-up cannot be handled in a whiteout; the unreliable cue is used instead.
     func locationManagerShouldDisplayHeadingCalibration(_ m: CLLocationManager) -> Bool { false }
 
-    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
+    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        Self.log.error("location error: \(String(describing: error), privacy: .public)")
+    }
+
+    private static let log = Logger(subsystem: "WhiteoutNavigator", category: "location")
 }

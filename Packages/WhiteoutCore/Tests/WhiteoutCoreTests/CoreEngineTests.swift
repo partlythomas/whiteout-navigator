@@ -56,12 +56,31 @@ private func pos(_ metresLeft: Double) -> Coordinate {
 }
 
 @Suite struct ArrivalTests {
-    @Test func arrivesInsideRadius() {
+    @Test func arrivesAfterTwoAccurateFixesInsideRadius() {
         var e = GuidanceEngine()
         let near = pos(11)
-        #expect(run(&e, moving(0, err: 0, pos: near)) == [.arrived, .targetReached])
+        #expect(!run(&e, moving(0, err: 0, pos: near)).contains(.arrived))     // one fix is not enough
+        #expect(run(&e, moving(1, err: 0, pos: near)) == [.arrived, .targetReached])
         #expect(e.arrived)
-        #expect(run(&e, moving(1, err: 0, pos: near)).isEmpty)
+        #expect(run(&e, moving(2, err: 0, pos: near)).isEmpty)
+    }
+    @Test func oneJumpyFixDoesNotArrive() {
+        var e = GuidanceEngine()
+        // inside the 25 m radius, but each fix only good to 45 m: never counts as arrival
+        for t in 0..<5 { #expect(!run(&e, moving(Double(t), err: 0, pos: pos(11), acc: 45)).contains(.arrived)) }
+        // a single accurate fix inside, then one outside: the count starts over
+        _ = run(&e, moving(5, err: 0, pos: pos(11)))
+        _ = run(&e, moving(6, err: 0, pos: pos(60)))
+        #expect(!run(&e, moving(7, err: 0, pos: pos(11))).contains(.arrived))
+        #expect(!e.arrived)
+    }
+    @Test func signalLostRepeatsWhileLost() {
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0))
+        var times: [Int] = []
+        for t in 1...80 where run(&e, noFix(Double(t))).contains(.signalLost) { times.append(t) }
+        #expect(times == [16, 46, 76])
+        #expect(run(&e, moving(81, err: 0)).first == .signalRestored)
     }
     @Test func customRadius() {
         var s = GuidanceSettings(); s.arrivalRadiusMetres = 10

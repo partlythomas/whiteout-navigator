@@ -45,9 +45,19 @@ final class AppEnvironment: ObservableObject {
         controller.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         location.startPassiveIfAllowed()
+        reloadAreas()
+        // Keep the browse cache bounded (design section 9).
+        Task.detached(priority: .background) { [tileCache] in
+            tileCache.prune(maxTiles: OfflineTileOverlay.cacheMaxTiles, maxAge: OfflineTileOverlay.cacheMaxAge)
+        }
     }
 
-    var areas: [OfflineArea] { tileStore.areas() }
+    /// Downloaded areas, kept in memory so views never read the disk while rendering.
+    @Published private(set) var areas: [OfflineArea] = []
+
+    private func reloadAreas() { areas = tileStore.areas() }
+
+    func isCovered(_ c: Coordinate) -> Bool { areas.contains { TileMath.contains($0.bounds, c) } }
 
     /// Language for screens and speech, from the setting (R11).
     var lang: Language { settings.language.resolved() }
@@ -99,7 +109,7 @@ final class AppEnvironment: ObservableObject {
             }
             downloadProgress = nil
             downloader = nil
-            areasVersion += 1
+            reloadAreas(); areasVersion += 1
         }
     }
 
@@ -107,6 +117,6 @@ final class AppEnvironment: ObservableObject {
 
     func delete(_ area: OfflineArea) {
         try? tileStore.delete(area.id)
-        areasVersion += 1
+        reloadAreas(); areasVersion += 1
     }
 }

@@ -4,9 +4,10 @@ iOS app that guides a skier to a point chosen on a topographic map using sound c
 
 ## Layout
 
-- `Packages/WhiteoutCore/Sources/WhiteoutCore` – pure Swift guidance logic (geometry, engine, settings, storage, replay).
-- `Packages/WhiteoutCore/Tests/WhiteoutCoreTests` – unit tests (Swift Testing).
-- iOS app target (SwiftUI, iOS 17) – to be created with Xcode (see tasks.md, task 2).
+- `Packages/WhiteoutCore/Sources/WhiteoutCore` – pure Swift logic: geometry, navigation engine, cues, speech text (English and Norwegian), settings, storage, map tiles, simulation.
+- `Packages/WhiteoutCore/Tests/WhiteoutCoreTests` – unit tests (Swift Testing), run on the Mac without a simulator.
+- `App/` – the SwiftUI iOS app (iOS 17): map, audio, location, screens. `AppTests/` – its XCTest tests.
+- `project.yml` – XcodeGen definition of the Xcode project. It builds the same `WhiteoutCore` sources as a framework target, so `Package.swift` and `project.yml` both point at that one folder.
 
 ## Build and test the core
 

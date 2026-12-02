@@ -44,7 +44,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 
 ## Phase F: Offline maps
 
-- [x] 25. Implement `TileMath` (lat/lon ↔ tile index, tile ranges per zoom for bounds, tile count, size estimate at 20 KB per tile, 20 000 tile limit). Tests with known tile indices. (§9; R2.1, R2.2)
+- [x] 25. Implement `TileMath` (lat/lon ↔ tile index, tile ranges per zoom for bounds, tile count, size estimate at 20 KB per tile, OpenTopoMap limit of 250 detailed tiles at zoom 13+). Tests with known tile indices. (§9; R2.1, R2.2)
 - [x] 26. Implement `OfflineTileStore` (path scheme `Tiles/<z>/<x>/<y>.png`, `areas.json`, area records, reference-counted delete that keeps tiles used by other areas). Tests with a temporary directory. (§9; R2.4)
 - [x] 27. Implement `TileDownloader` (actor, 2 connections per host, 100 ms spacing, User-Agent, skip existing tiles, 3 retries with backoff, progress stream, cancel, resume). Tests with a stubbed `URLProtocol`. (§9; R2.1, R2.2)
 - [x] 28. Implement `OfflineTileOverlay` (`MKTileOverlay` subclass reading from disk, transparent placeholder on miss, no network, zoom 10–15, replaces map content). Test the tile path lookup and the miss behaviour. (§9; R2.3)
@@ -54,7 +54,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 29. Build `MapView` (`UIViewRepresentable` over `MKMapView`) with the offline overlay, user location, long-press to place or move the Target, Target annotation and a line to the current position, and attribution label. (§9, §10; R1.1–R1.4)
 - [x] 30. Build `MapScreen`: bottom panel with distance and bearing to the Target, "Start Guidance", "Clear Target", links to Offline maps and Settings; banner when no area is downloaded; warning for a Target outside downloaded areas while offline; persist and restore the Target. (§10; R1.2, R1.3, R1.5, R1.6, R2.5)
 - [x] 30a. Add the locate button (follow, follow with heading, off) and ask When In Use on its first tap. (§8, §10; R1.7, R10.2)
-- [x] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and 20 000-tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
+- [x] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and the 250 detailed tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
 - [x] 31a. Show OpenTopoMap at all times: online tiles with a browse cache, enlarged coarser tiles offline, never Apple's map; cap downloads at OpenTopoMap's 250 detailed tiles; move the map credit into the panel. (§9; R1.4, R2.1, R2.3, R2.6)
 - [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
 - [x] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)
@@ -64,6 +64,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 ## Phase H: Integration and verification
 
 - [ ] 35. Wire everything in `AppEnvironment` and the app entry point; confirm the full flow in the simulator with a GPX route: set Target, start guidance, hear cues, arrive, guidance ends. (§1; R1–R6)
+- [x] 36a. Fix the PR #1 review findings: no stale fix re-sent on compass updates, safety cues beat speech and are never dropped, arrival needs two accurate fixes, repeated "signal lost", image-only tiles and a bounded browse cache, fast offline tile fallback, no double start, passive location after a trip, render-path disk reads removed, docs and privacy text corrected, tile source decision recorded. (§7, §8, §9, §14; R6.2, R7.1, R10.1)
 - [x] 36. Add a requirement-traceability header to each test file and run all unit tests (`swift test` for the core, Xcode tests for the rest). Fix failures. (§13)
 - [ ] 37. Run the manual device checklist and record results in `docs/device-test-results.md`: 1-hour locked-screen run (battery ≤ 10%/h), headphones in and out, Bluetooth mono route, glove tapping, audible over wind, airplane-mode offline map use, headset double-press stop. (§13; R3.3, R4.8, R5.3, R9.1)
 - [ ] 38. Final review against `requirements.md`: tick off every acceptance criterion with the test or manual check that proves it; list any gaps as follow-up issues.

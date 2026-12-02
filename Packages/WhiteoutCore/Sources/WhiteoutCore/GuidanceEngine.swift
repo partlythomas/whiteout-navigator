@@ -13,10 +13,14 @@ public struct GuidanceEngine {
     static let stillRadius = 10.0      // metres
     static let stillRadiusMax = 25.0   // metres, when GPS accuracy is poor
     static let stillMaxSpeed = 1.5     // m/s; reported speed above this is real skiing, not jitter
+    static let signalLostRepeatSeconds = 30.0
+    static let arrivalFixes = 2        // consecutive accurate fixes inside the radius
 
     private var started: Date?
     private var lastFixTime: Date?
     private var signalLost = false
+    private var lastSignalLostCue: Date?
+    private var insideCount = 0
     private var lastLowAccuracy: Date?
     private var lastUnreliable: Date?
     private var lastBucket: Int?
@@ -41,10 +45,13 @@ public struct GuidanceEngine {
         if started == nil { started = now; lastFixTime = now }
         var cues: [Cue] = []
 
-        // 1. Signal handling (R7.1, R7.2)
+        // 1. Signal handling (R7.1, R7.2): warn after 15 s without a fix, and keep reminding
+        // every 30 s while it lasts, so silence never looks like "still fine".
         guard let pos = s.position else {
-            if !signalLost, now.timeIntervalSince(lastFixTime ?? now) > Self.staleFixSeconds {
+            if now.timeIntervalSince(lastFixTime ?? now) > Self.staleFixSeconds,
+               !signalLost || Self.due(lastSignalLostCue, now, Self.signalLostRepeatSeconds) {
                 signalLost = true
+                lastSignalLostCue = now
                 cues.append(.signalLost)
             }
             return cues
@@ -61,13 +68,19 @@ public struct GuidanceEngine {
             return cues
         }
 
-        // 3. Arrival (R6.2, R6.3)
+        // 3. Arrival (R6.2, R6.3): two fixes in a row inside the radius, each accurate to within the
+        // radius, so one jumpy fix cannot end navigation while the skier is still far off.
         let dist = Geo.distance(pos, target)
-        if dist <= settings.arrivalRadiusMetres {
-            arrived = true
-            cues.append(.arrived)
-            cues.append(.targetReached)
-            return cues
+        if dist <= settings.arrivalRadiusMetres, s.horizontalAccuracy <= settings.arrivalRadiusMetres {
+            insideCount += 1
+            if insideCount >= Self.arrivalFixes {
+                arrived = true
+                cues.append(.arrived)
+                cues.append(.targetReached)
+                return cues
+            }
+        } else {
+            insideCount = 0
         }
 
         // 4. Distance announcements (R6.1)

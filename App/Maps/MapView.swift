@@ -54,14 +54,22 @@ struct MapView: UIViewRepresentable {
             m.addOverlay(OfflineTileOverlay(areas: store, cache: cache), level: .aboveLabels)
         }
 
-        m.annotations.compactMap { $0 as? TargetAnnotation }.forEach { m.removeAnnotation($0) }
-        if let t = target { m.addAnnotation(TargetAnnotation(t, title: targetTitle)) }
+        // Pin: only touched when the target or its label actually changes.
+        if context.coordinator.lastTarget != target || context.coordinator.lastTitle != targetTitle {
+            context.coordinator.lastTarget = target
+            context.coordinator.lastTitle = targetTitle
+            m.annotations.compactMap { $0 as? TargetAnnotation }.forEach { m.removeAnnotation($0) }
+            if let t = target { m.addAnnotation(TargetAnnotation(t, title: targetTitle)) }
+        }
         context.coordinator.refreshLine(m)
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
         var parent: MapView
         var lastVersion = -1
+        var lastTarget: Coordinate?
+        var lastTitle = ""
+        private var lineEnds: (CLLocationCoordinate2D, Coordinate)?
         private var centred = false
         init(_ p: MapView) { parent = p }
 
@@ -102,7 +110,8 @@ struct MapView: UIViewRepresentable {
             refreshLine(m)
         }
 
-        func mapViewDidChangeVisibleRegion(_ m: MKMapView) {
+        /// Reports the visible area once a pan or zoom ends, not on every frame.
+        func mapView(_ m: MKMapView, regionDidChangeAnimated animated: Bool) {
             let r = m.region
             let b = GeoBounds(south: r.center.latitude - r.span.latitudeDelta / 2,
                               west: r.center.longitude - r.span.longitudeDelta / 2,
@@ -111,11 +120,24 @@ struct MapView: UIViewRepresentable {
             DispatchQueue.main.async { self.parent.onRegionChange(b) }
         }
 
+        /// Redraws the line only when the target changes or the user has moved more than 5 m.
         func refreshLine(_ m: MKMapView) {
+            let user = m.userLocation.location?.coordinate
+            guard let t = parent.target, let u = user else {
+                if lineEnds != nil {
+                    m.overlays.compactMap { $0 as? MKPolyline }.forEach { m.removeOverlay($0) }
+                    lineEnds = nil
+                }
+                return
+            }
+            if let (pu, pt) = lineEnds, pt == t,
+               Geo.distance(Coordinate(lat: pu.latitude, lon: pu.longitude), Coordinate(lat: u.latitude, lon: u.longitude)) < 5 {
+                return
+            }
             m.overlays.compactMap { $0 as? MKPolyline }.forEach { m.removeOverlay($0) }
-            guard let t = parent.target, let u = m.userLocation.location else { return }
-            var pts = [u.coordinate, CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon)]
+            var pts = [u, CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon)]
             m.addOverlay(MKPolyline(coordinates: &pts, count: 2), level: .aboveLabels)
+            lineEnds = (u, t)
         }
     }
 }

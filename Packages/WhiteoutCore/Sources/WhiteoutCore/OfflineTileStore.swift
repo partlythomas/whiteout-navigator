@@ -40,6 +40,39 @@ public final class OfflineTileStore {
 
     public func readTile(_ k: TileKey) -> Data? { try? Data(contentsOf: tileURL(k)) }
 
+    /// True for PNG or JPEG bytes. A captive-portal page or error body served with HTTP 200
+    /// must never be saved as a tile.
+    public static func isImage(_ d: Data) -> Bool {
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        if d.count >= 8, Array(d.prefix(8)) == png { return true }
+        return d.count >= 3 && d[d.startIndex] == 0xFF && d[d.startIndex + 1] == 0xD8 && d[d.startIndex + 2] == 0xFF
+    }
+
+    /// Keeps a cache bounded: deletes tiles older than `maxAge`, then the oldest until at most
+    /// `maxTiles` remain. Returns how many were deleted.
+    @discardableResult
+    public func prune(maxTiles: Int, maxAge: TimeInterval, now: Date = Date()) -> Int {
+        let base = root.appendingPathComponent("Tiles")
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey]
+        guard let e = fm.enumerator(at: base, includingPropertiesForKeys: keys) else { return 0 }
+        var files: [(URL, Date)] = []
+        for case let u as URL in e {
+            guard let v = try? u.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
+            files.append((u, v.contentModificationDate ?? .distantPast))
+        }
+        var removed = 0
+        var keep: [(URL, Date)] = []
+        for f in files {
+            if now.timeIntervalSince(f.1) > maxAge { try? fm.removeItem(at: f.0); removed += 1 } else { keep.append(f) }
+        }
+        if keep.count > maxTiles {
+            for f in keep.sorted(by: { $0.1 < $1.1 }).prefix(keep.count - maxTiles) {
+                try? fm.removeItem(at: f.0); removed += 1
+            }
+        }
+        return removed
+    }
+
     public func writeTile(_ data: Data, for k: TileKey) throws {
         let u = tileURL(k)
         try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
