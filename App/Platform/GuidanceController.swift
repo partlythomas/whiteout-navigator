@@ -104,7 +104,7 @@ final class GuidanceController: ObservableObject {
 
     func sayDirection() {
         guard let t = target, let s = lastSample else {
-            speech.say("No position yet", language: settings.speechLanguage); return
+            speech.say(SpeechText.noPosition, language: settings.speechLanguage); return
         }
         if case .speak(let text) = engine.describe(s, target: t) {
             speech.say(text, language: settings.speechLanguage)
@@ -149,6 +149,13 @@ final class GuidanceController: ObservableObject {
     }
 
     /// Plays one cue now, as speech or tone per the cue style. Also used by the Test sounds screen.
+    /// Always the tone, whatever the cue style (Test sounds).
+    func playTone(_ cue: Cue) {
+        if let spec = ToneSynth.spec(for: cue, mono: audio.isMonoRoute) {
+            audio.play(spec, volume: settings.cueVolume)
+        }
+    }
+
     /// `error` overrides the live course error (Test sounds uses example values).
     func play(_ cue: Cue, error: Double? = nil) {
         let lang = settings.speechLanguage

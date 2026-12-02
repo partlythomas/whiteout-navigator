@@ -1,11 +1,11 @@
 import SwiftUI
 import WhiteoutCore
 
-/// Plays every cue on demand (R8.4).
+/// Plays every tone and every spoken phrase on demand (R8.4).
 struct TestSoundsScreen: View {
     @EnvironmentObject var env: AppEnvironment
 
-    private let items: [(String, Cue)] = [
+    private let tones: [(String, Cue)] = [
         ("Turn left, small", .turn(.left, .small)), ("Turn left, medium", .turn(.left, .medium)),
         ("Turn left, large", .turn(.left, .large)), ("Turn right, small", .turn(.right, .small)),
         ("Turn right, medium", .turn(.right, .medium)), ("Turn right, large", .turn(.right, .large)),
@@ -14,25 +14,44 @@ struct TestSoundsScreen: View {
         ("Arrived", .arrived), ("Signal lost", .signalLost), ("Signal restored", .signalRestored),
         ("Low accuracy", .lowAccuracy), ("Direction unreliable", .directionUnreliable),
         ("Guidance started", .guidanceStarted), ("Guidance stopped", .guidanceStopped),
-        ("Speech example", .speak("Turn left, 20 degrees, 340 metres")),
     ]
 
+    private let phrases = SpeechText.examples()
+
     var body: some View {
-        List(items, id: \.0) { item in
-            Button(item.0) {
-                env.controller.updateSettings(env.settings)
-                env.controller.audio.activateSession()
-                env.controller.play(item.1, error: Self.exampleError(item.1))
+        List {
+            Section {
+                ForEach(tones, id: \.0) { item in
+                    Button(item.0) { prepare(); env.controller.playTone(item.1) }
+                        .frame(minHeight: 44)
+                }
+            } header: {
+                Text("Tones")
             }
-            .frame(minHeight: 44)
+            Section {
+                ForEach(phrases, id: \.label) { item in
+                    Button {
+                        prepare()
+                        env.controller.speech.say(item.text, language: env.settings.speechLanguage)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.label)
+                            Text("“\(item.text)”").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                }
+            } header: {
+                Text("Speech")
+            } footer: {
+                Text("Turn and status phrases replace tones when Cue style is Speech. Distance calls, \"Target reached\" and Say direction are always spoken.")
+            }
         }
         .navigationTitle("Test sounds")
     }
 
-    /// Example course errors so spoken turn cues include degrees.
-    static func exampleError(_ cue: Cue) -> Double? {
-        guard case .turn(let side, let u) = cue else { return nil }
-        let deg: Double = u == .small ? 20 : (u == .medium ? 45 : 80)
-        return side == .left ? -deg : deg
+    private func prepare() {
+        env.controller.updateSettings(env.settings)
+        env.controller.audio.activateSession()
     }
 }

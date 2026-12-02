@@ -65,7 +65,7 @@ public struct GuidanceEngine {
         if dist <= settings.arrivalRadiusMetres {
             arrived = true
             cues.append(.arrived)
-            cues.append(.speak("Target reached"))
+            cues.append(.speak(SpeechText.targetReached))
             return cues
         }
 
@@ -73,7 +73,7 @@ public struct GuidanceEngine {
         if let interval = settings.distanceAnnounceMetres {
             let bucket = Int(dist / Double(interval))
             if let last = lastBucket, bucket < last {
-                cues.append(.speak("\(Self.roundedMetres(dist)) metres"))
+                cues.append(.speak(SpeechText.distance(dist)))
             }
             if lastBucket == nil || bucket < lastBucket! { lastBucket = bucket }
             else if bucket > lastBucket! + 1 { lastBucket = bucket } // moved away: re-arm
@@ -150,8 +150,8 @@ public struct GuidanceEngine {
 
     /// Text for the "Say direction" control (R5.3). Ignores cooldowns, keeps no state.
     public func describe(_ s: Sample, target: Coordinate) -> Cue {
-        guard let pos = s.position else { return .speak("No GPS signal") }
-        let dist = "\(Self.roundedMetres(Geo.distance(pos, target))) metres"
+        guard let pos = s.position else { return .speak(SpeechText.noGPS) }
+        let dist = SpeechText.distance(Geo.distance(pos, target))
         guard let h = Self.heading(for: s) else { return .speak("Direction unreliable, \(dist)") }
         let err = Geo.courseError(heading: h, bearing: Geo.bearing(from: pos, to: target))
         let deg = Int((abs(err) / 5).rounded() * 5)
@@ -173,6 +173,4 @@ public struct GuidanceEngine {
     static func due(_ last: Date?, _ now: Date, _ gap: Double) -> Bool {
         last.map { now.timeIntervalSince($0) >= gap } ?? true
     }
-
-    static func roundedMetres(_ d: Double) -> Int { Int((d / 10).rounded() * 10) }
 }

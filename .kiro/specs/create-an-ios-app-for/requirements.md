@@ -110,7 +110,7 @@ Acceptance criteria:
 1. THE app SHALL play audio through the active output (wired/Bluetooth headphones or speaker) and SHALL mix with other audio (for example music) by lowering other audio while a Cue plays.
 2. THE app SHALL provide settings for: Dead band (5°–30°), Cue volume, Cue style (tones or speech), and speech language (English and the system language when available).
 3. WHEN the user selects "Cue style: speech", THE app SHALL speak every Cue instead of its tone (for example "Left 30", "Turn around", "On course", "GPS signal lost"), except the quiet on-course tick and the arrival tone, which stay tones. Spoken turn Cues SHALL be at least 3 s apart. The "Test sounds" screen SHALL follow the selected style.
-4. THE app SHALL provide a "Test sounds" screen that plays every Cue on demand.
+4. THE app SHALL provide a "Test sounds" screen with two lists: every tone, and every spoken phrase (turns at three sizes each way, status phrases, a distance call, "Target reached", and every "Say direction" answer), each playable on demand.
 5. THE app SHALL remember all settings between launches.
 
 ### R9. Battery and cold-weather operation
