@@ -154,6 +154,20 @@ struct MapView: UIViewRepresentable {
             return MKOverlayRenderer(overlay: overlay)
         }
 
+        /// Flat target: a red ring with a red centre dot, same flat style as the position arrow.
+        static let targetImage: UIImage = {
+            let red = UIColor(red: 0.90, green: 0.12, blue: 0.10, alpha: 1)
+            let size = CGSize(width: 30, height: 30)
+            return UIGraphicsImageRenderer(size: size).image { _ in
+                red.setStroke()
+                let ring = UIBezierPath(ovalIn: CGRect(x: 3, y: 3, width: 24, height: 24))
+                ring.lineWidth = 5
+                ring.stroke()
+                red.setFill()
+                UIBezierPath(ovalIn: CGRect(x: 11, y: 11, width: 8, height: 8)).fill()
+            }.withRenderingMode(.alwaysOriginal)
+        }()
+
         func mapView(_ m: MKMapView, viewFor a: MKAnnotation) -> MKAnnotationView? {
             if a is MKUserLocation {
                 let v = m.dequeueReusableAnnotationView(withIdentifier: PositionArrowView.id)
@@ -179,9 +193,13 @@ struct MapView: UIViewRepresentable {
                 return v
             }
             guard a is TargetAnnotation else { return nil }
-            let v = MKMarkerAnnotationView(annotation: a, reuseIdentifier: "target")
-            v.markerTintColor = .systemRed
-            v.glyphImage = UIImage(systemName: "flag.fill")
+            let v = m.dequeueReusableAnnotationView(withIdentifier: "target")
+                ?? MKAnnotationView(annotation: a, reuseIdentifier: "target")
+            v.annotation = a
+            v.image = Self.targetImage
+            v.canShowCallout = false
+            v.isAccessibilityElement = true
+            v.accessibilityLabel = a.title ?? "Target"
             return v
         }
 
