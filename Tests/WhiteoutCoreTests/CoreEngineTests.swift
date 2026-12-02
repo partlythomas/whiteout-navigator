@@ -1,0 +1,206 @@
+// Covers: R4.1-R4.7, R5.1-R5.4, R6.1-R6.4, R7.1-R7.3, R8.5
+import Testing
+import Foundation
+@testable import WhiteoutCore
+
+private func run(_ e: inout GuidanceEngine, _ s: Sample,
+                 _ settings: GuidanceSettings = GuidanceSettings()) -> [Cue] {
+    e.process(s, target: target, settings: settings)
+}
+
+private func pos(_ metresLeft: Double) -> Coordinate {
+    Coordinate(lat: 60.009 - metresLeft / 111_195, lon: 8)
+}
+
+@Suite struct SettingsTests {
+    @Test func defaults() {
+        let s = GuidanceSettings()
+        #expect(s.deadBandDegrees == 10 && s.arrivalRadiusMetres == 25)
+        #expect(s.distanceAnnounceMetres == 200 && s.cueStyle == .tones)
+    }
+    @Test func clamping() {
+        var s = GuidanceSettings()
+        s.deadBandDegrees = 1; s.arrivalRadiusMetres = 500; s.cueVolume = 3; s.distanceAnnounceMetres = 340
+        let c = s.clamped()
+        #expect(c.deadBandDegrees == 5 && c.arrivalRadiusMetres == 100)
+        #expect(c.cueVolume == 1 && c.distanceAnnounceMetres == 200)
+        s.deadBandDegrees = 99; s.distanceAnnounceMetres = nil
+        #expect(s.clamped().deadBandDegrees == 30 && s.clamped().distanceAnnounceMetres == nil)
+    }
+    @Test func codableRoundTrip() throws {
+        var s = GuidanceSettings(); s.cueStyle = .speech; s.speechLanguage = "nb"
+        let back = try JSONDecoder().decode(GuidanceSettings.self, from: JSONEncoder().encode(s))
+        #expect(back == s)
+    }
+}
+
+@Suite struct SignalTests {
+    @Test func lostAfter15sThenRestored() {
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0))
+        #expect(run(&e, noFix(10)).isEmpty)
+        #expect(run(&e, noFix(16)) == [.signalLost])
+        #expect(run(&e, noFix(20)).isEmpty)
+        #expect(run(&e, moving(21, err: 0)).first == .signalRestored)
+    }
+    @Test func lowAccuracyThrottled() {
+        var e = GuidanceEngine()
+        #expect(run(&e, moving(0, err: 20, acc: 80)) == [.lowAccuracy])
+        #expect(run(&e, moving(30, err: 20, acc: 80)).isEmpty)
+        #expect(run(&e, moving(61, err: 20, acc: 80)) == [.lowAccuracy])
+    }
+    @Test func accuracyAt50IsAccepted() {
+        var e = GuidanceEngine()
+        #expect(run(&e, moving(0, err: 20, acc: 50)) == [.turn(.right, .small)])
+    }
+}
+
+@Suite struct ArrivalTests {
+    @Test func arrivesInsideRadius() {
+        var e = GuidanceEngine()
+        let near = pos(11)
+        #expect(run(&e, moving(0, err: 0, pos: near)) == [.arrived, .speak("Target reached")])
+        #expect(e.arrived)
+        #expect(run(&e, moving(1, err: 0, pos: near)).isEmpty)
+    }
+    @Test func customRadius() {
+        var s = GuidanceSettings(); s.arrivalRadiusMetres = 10
+        var e = GuidanceEngine()
+        #expect(!run(&e, moving(0, err: 0, pos: pos(22)), s).contains(.arrived))
+    }
+    @Test func announcesWhenCrossingInterval() {
+        var s = GuidanceSettings(); s.distanceAnnounceMetres = 200
+        var e = GuidanceEngine()
+        #expect(!run(&e, moving(0, err: 0, pos: start), s).contains(where: isSpeak))
+        #expect(run(&e, moving(60, err: 0, pos: pos(790)), s).contains(.speak("790 metres")))
+        #expect(!run(&e, moving(65, err: 0, pos: pos(780)), s).contains(where: isSpeak))
+    }
+    @Test func announcementOff() {
+        var s = GuidanceSettings(); s.distanceAnnounceMetres = nil
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0), s)
+        #expect(!run(&e, moving(60, err: 0, pos: pos(700)), s).contains(where: isSpeak))
+    }
+    @Test func hundredMetreInterval() {
+        var s = GuidanceSettings(); s.distanceAnnounceMetres = 100
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0), s)
+        #expect(run(&e, moving(30, err: 0, pos: pos(880)), s).contains(.speak("880 metres")))
+    }
+}
+
+@Suite struct HeadingTests {
+    @Test func usesGPSCourseWhenMoving() {
+        var e = GuidanceEngine()
+        let s = Sample(time: at(0), position: start, speed: 1, course: 0, compassHeading: 90, compassAccuracy: 5)
+        #expect(run(&e, s) == [.onCourseTick])
+    }
+    @Test func usesCompassWhenSlow() {
+        var e = GuidanceEngine()
+        // compass 340 -> target is 20 deg to the right; GPS course 90 is ignored (too slow)
+        let s = Sample(time: at(0), position: start, speed: 0.2, course: 90, compassHeading: 340, compassAccuracy: 5)
+        #expect(run(&e, s) == [.turn(.right, .small)])
+    }
+    @Test func unreliableCompassThrottled() {
+        var e = GuidanceEngine()
+        func bad(_ t: Double) -> Sample {
+            Sample(time: at(t), position: start, speed: 0, compassHeading: 10, compassAccuracy: 40)
+        }
+        #expect(run(&e, bad(0)) == [.directionUnreliable])
+        #expect(run(&e, bad(10)).isEmpty)
+        #expect(run(&e, bad(31)) == [.directionUnreliable])
+    }
+    @Test func invalidCompassAccuracyIsUnreliable() {
+        var e = GuidanceEngine()
+        let s = Sample(time: at(0), position: start, speed: 0, compassHeading: 10, compassAccuracy: -1)
+        #expect(run(&e, s) == [.directionUnreliable])
+    }
+    @Test func speedThresholdIsInclusive() {
+        var e = GuidanceEngine()
+        let s = Sample(time: at(0), position: start, speed: 0.5, course: 0)
+        #expect(run(&e, s) == [.onCourseTick])
+    }
+}
+
+@Suite struct CourseCueTests {
+    private func firstCue(err: Double, band: Double = 10) -> Cue? {
+        var s = GuidanceSettings(); s.deadBandDegrees = band
+        var e = GuidanceEngine()
+        return e.process(moving(0, err: err), target: target, settings: s).first
+    }
+    @Test func sideFollowsSign() {
+        #expect(firstCue(err: 20) == .turn(.right, .small))
+        #expect(firstCue(err: -20) == .turn(.left, .small))
+    }
+    @Test func boundaries() {
+        #expect(firstCue(err: 9.9) == .onCourseTick)
+        #expect(firstCue(err: 10.5) == .turn(.right, .small))
+        #expect(firstCue(err: 29.5) == .turn(.right, .small))
+        #expect(firstCue(err: 30.5) == .turn(.right, .medium))
+        #expect(firstCue(err: 59.5) == .turn(.right, .medium))
+        #expect(firstCue(err: 60.5) == .turn(.right, .large))
+        #expect(firstCue(err: 149) == .turn(.right, .large))
+        #expect(firstCue(err: 151) == .turnAround)
+        #expect(firstCue(err: -151) == .turnAround)
+    }
+    @Test func customDeadBand() {
+        #expect(firstCue(err: 20, band: 25) == .onCourseTick)
+        #expect(firstCue(err: 8, band: 5) == .turn(.right, .small))
+    }
+    @Test func repeatIntervals() {
+        func n(_ err: Double, _ times: [Double]) -> Int {
+            var e = GuidanceEngine()
+            return times.map { run(&e, moving($0, err: err)).count }.reduce(0, +)
+        }
+        #expect(n(20, [0, 1, 2, 2.5]) == 2)
+        #expect(n(45, [0, 1, 1.5, 2.9]) == 2)
+        #expect(n(80, [0, 0.5, 0.8, 1.0]) == 2)
+        #expect(n(170, [0, 2, 3]) == 2)
+    }
+    @Test func backOnCourseOnceAndTickSpacing() {
+        var e = GuidanceEngine()
+        #expect(run(&e, moving(0, err: 30)) == [.turn(.right, .medium)])
+        var all: [Cue] = []
+        for i in 1...6 { all += run(&e, moving(Double(i) * 1.0, err: 0)) }
+        #expect(all.filter { $0 == .backOnCourse }.count == 1)
+        #expect(!all.contains(.onCourseTick))
+        #expect(run(&e, moving(40, err: 0)) == [.onCourseTick])
+        #expect(run(&e, moving(45, err: 0)).isEmpty)
+    }
+    @Test func hysteresisStopsFlapping() {
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 15))
+        #expect(!run(&e, moving(1, err: 9)).contains(.backOnCourse))
+    }
+    @Test func firstSampleInsideBandIsNotBackOnCourse() {
+        var e = GuidanceEngine()
+        #expect(!run(&e, moving(0, err: 0)).contains(.backOnCourse))
+    }
+    @Test func wrapAroundSmoothing() {
+        var e = GuidanceEngine()
+        var cues: [Cue] = []
+        for (i, c) in [359.0, 1, 359, 1, 359, 1].enumerated() {
+            cues += run(&e, Sample(time: at(Double(i)), position: start, speed: 2, course: c))
+        }
+        #expect(!cues.contains(.turnAround))
+        #expect(!cues.contains(where: isTurn))
+    }
+}
+
+@Suite struct DescribeTests {
+    private func say(err: Double) -> Cue {
+        GuidanceEngine().describe(moving(0, err: err), target: target)
+    }
+    @Test func leftRightOnCourse() {
+        #expect(say(err: -20) == .speak("Turn left, 20 degrees, 1000 metres"))
+        #expect(say(err: 20) == .speak("Turn right, 20 degrees, 1000 metres"))
+        #expect(say(err: 2) == .speak("On course, 1000 metres"))
+        #expect(say(err: 170) == .speak("Turn around, 1000 metres"))
+    }
+    @Test func unreliableAndNoFix() {
+        let e = GuidanceEngine()
+        let s = Sample(time: at(0), position: start, speed: 0, compassHeading: 0, compassAccuracy: 90)
+        #expect(e.describe(s, target: target) == .speak("Direction unreliable, 1000 metres"))
+        #expect(e.describe(noFix(0), target: target) == .speak("No GPS signal"))
+    }
+}

@@ -1,0 +1,220 @@
+# Design: Whiteout Navigator (iOS)
+
+## 1. Overview
+
+A greenfield SwiftUI app (iOS 17+, iPhone, Swift 5.9+, no third-party runtime dependencies except none required). The design splits the app into a pure, unit-testable **guidance core** (geometry, state machine, cue selection) and thin **platform adapters** (Core Location, Core Motion/heading, AVAudioEngine, speech, MapKit, file storage). The core takes a stream of position/heading samples and emits `Cue` values; the audio layer turns `Cue` values into sound.
+
+```
+ CLLocationManager ─┐                       ┌─> CueScheduler ─> AudioEngine (stereo tones)
+ Heading (compass) ─┼─> GuidanceEngine ─────┤
+ Battery monitor  ──┘   (pure core)         └─> SpeechAnnouncer (AVSpeechSynthesizer)
+
+ MapScreen (SwiftUI + MapKit) ─ sets ─> TargetStore (persisted)
+ OfflineTileStore (MBTiles-like files) ─ serves ─> MKTileOverlay subclass
+```
+
+## 2. Decisions
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Map source | OpenTopoMap raster tiles (`https://tile.opentopomap.org/{z}/{x}/{y}.png`) downloaded to local storage | Free, shows contours, no account. Respect its usage policy: download only user-selected areas, zoom 10–15, throttled, with attribution shown in the map and About screen. |
+| Map rendering | MapKit `MKMapView` (wrapped in `UIViewRepresentable`) with a custom `MKTileOverlay` subclass that reads from disk first | Native, works offline with own tiles, supports long-press gesture and annotations. Apple base map hidden by `canReplaceMapContent = true`. |
+| Direction source | GPS course when speed ≥ 0.5 m/s, compass (true heading) otherwise | Matches R5. GPS course is correct even if the phone is in a pocket at any angle. |
+| Cue style | Stereo tones by default; speech optional | Matches R4/R8. |
+| Concurrency | Swift Concurrency (`AsyncStream`, actors); `@MainActor` for view models | Simple data flow, easy tests. |
+| Persistence | `Codable` JSON in Application Support (target, settings, area list); tiles as files | Small data; no database needed. |
+| Background | `UIBackgroundModes`: `location`, `audio` | Required for R3.3. |
+
+## 3. Module layout
+
+```
+WhiteoutNavigator/
+  App/                WhiteoutNavigatorApp.swift, AppEnvironment.swift (wiring)
+  Core/               (no UIKit/CoreLocation imports except CLLocationCoordinate2D-free value types)
+    Geo.swift                 bearing, distance, angle normalisation
+    GuidanceEngine.swift      state machine
+    CueModel.swift            Cue, CueUrgency, CueSide
+    Settings.swift            GuidanceSettings (Codable)
+  Platform/
+    LocationService.swift     CLLocationManager wrapper -> AsyncStream<Sample>
+    AudioCueEngine.swift      AVAudioEngine, tone synthesis, panning
+    SpeechAnnouncer.swift     AVSpeechSynthesizer
+    BatteryMonitor.swift      UIDevice battery level stream
+    Persistence.swift         JSON store
+  Maps/
+    OfflineTileStore.swift    tile files on disk, path scheme z/x/y.png
+    OfflineTileOverlay.swift  MKTileOverlay subclass, disk-first, no network when offline
+    TileDownloader.swift      throttled URLSession downloader, resumable, cancellable
+    TileMath.swift            lat/lon <-> tile indices, tile count/size estimate
+  UI/
+    MapScreen.swift           map, target pin, Start button
+    GuidanceScreen.swift      high-contrast active screen
+    OfflineAreasScreen.swift  select area, download, list, delete
+    SettingsScreen.swift
+    TestSoundsScreen.swift
+    SafetyNoticeView.swift
+Tests/
+  GeoTests, GuidanceEngineTests, CueMappingTests, TileMathTests, PersistenceTests
+```
+
+## 4. Core types
+
+```swift
+struct Coordinate: Codable, Equatable { var lat: Double; var lon: Double }
+
+struct Sample {            // one input tick
+    var time: Date
+    var position: Coordinate?        // nil when no fix
+    var horizontalAccuracy: Double   // metres
+    var speed: Double                // m/s, <0 means unknown
+    var course: Double?              // degrees true, GPS course
+    var compassHeading: Double?      // degrees true
+    var compassAccuracy: Double?     // degrees, <0 = invalid
+}
+
+enum Side { case left, right }
+enum Urgency { case small, medium, large }   // 10–30, 30–60, >60 degrees
+
+enum Cue: Equatable {
+    case guidanceStarted, guidanceStopped
+    case turn(Side, Urgency)
+    case turnAround
+    case onCourseTick, backOnCourse
+    case directionUnreliable
+    case signalLost, signalRestored, lowAccuracy
+    case arrived
+    case speak(String)               // distance announcements, "say direction", battery
+}
+
+struct GuidanceSettings: Codable {
+    var deadBandDegrees = 10.0      // 5...30
+    var arrivalRadiusMetres = 25.0  // 10...100
+    var distanceAnnounceMetres: Int? = 200   // nil = off, 100, 200, 500
+    var cueStyle: CueStyle = .tones          // .tones | .speech
+    var cueVolume = 0.8
+    var speechLanguage: String? = nil        // nil = system
+}
+```
+
+## 5. Geometry (`Geo.swift`)
+
+- `distance(a, b)`: haversine, Earth radius 6 371 008.8 m.
+- `bearing(from a, to b)`: initial great-circle bearing, result in [0, 360).
+- `courseError(heading, bearing)`: `((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) - 180`, giving (−180, 180]. Negative = Target on the left (turn left); positive = right.
+- Magnetic correction: `CLHeading.trueHeading` is used (needs location services); if it is negative (invalid) the compass is treated as unreliable.
+
+## 6. GuidanceEngine (state machine)
+
+An `actor`/struct with one method: `mutating func process(_ s: Sample, target: Coordinate, settings: GuidanceSettings, now: Date) -> [Cue]`. It keeps these fields: `lastFixTime`, `signalLost`, `inDeadBand`, `lastTickTime`, `lastTurnCueTime`, `lastAnnouncedDistanceBucket`, `lastLowAccuracyWarning`, `arrived`.
+
+Per sample, in order:
+
+1. **No fix / stale (R7.1, R7.2):** if `position == nil` or `now - lastFixTime > 15 s`, emit `.signalLost` once, set `signalLost`, return. On the first valid fix after loss, emit `.signalRestored`.
+2. **Accuracy (R7.3):** if `horizontalAccuracy > 50`, emit `.lowAccuracy` at most once per 60 s. Course cues still continue only if accuracy ≤ 50; otherwise return after the warning.
+3. **Arrival (R6.2, R6.3):** if `distance ≤ arrivalRadius`, emit `.arrived`, `.speak("Target reached")`, mark `arrived`, return. The caller stops guidance.
+4. **Distance announcements (R6.1):** compute `bucket = floor(distance / interval)`. When `bucket` is lower than `lastAnnouncedDistanceBucket`, emit `.speak("<n> metres")` (rounded to the interval) and update the bucket. First sample sets the bucket without speaking.
+5. **Heading choice (R5):** if `speed ≥ 0.5` and `course != nil` use `course`; else if `compassAccuracy` is valid and ≤ 25° use `compassHeading`; else emit `.directionUnreliable` (at most once every 30 s) and return.
+6. **Course error (R4):** `e = courseError(heading, bearing)`; `a = |e|`.
+   - `a > 150`: emit `.turnAround` (repeat every 3 s).
+   - `a > deadBand`: urgency = small (<30), medium (<60), large (≥60). Emit `.turn(side, urgency)` when `now - lastTurnCueTime ≥ interval(urgency)`; intervals: small 2.5 s, medium 1.5 s, large 0.8 s. `inDeadBand = false`.
+   - `a ≤ deadBand`: if previously outside, emit `.backOnCourse` once. Otherwise emit `.onCourseTick` if `now - lastTickTime ≥ 10 s`.
+   - Hysteresis: re-entering the dead band requires `a ≤ deadBand − 2°`; leaving requires `a > deadBand`. This stops flapping at the edge.
+7. **Smoothing:** the course error input is smoothed with a short exponential filter (α = 0.5) on the unit vector of the heading to avoid wrap-around artefacts. Samples at 1 Hz are enough; the engine is also called by the heading stream at up to 5 Hz, and the interval limits above prevent over-triggering.
+
+"Say direction" (R5.3) calls `engine.describe(...)`, which returns `.speak("Turn left, 20 degrees, 340 metres")`, `"On course, 340 metres"`, etc., independent of the dead band cooldowns.
+
+## 7. Audio (`AudioCueEngine`)
+
+- `AVAudioSession` category `.playback`, mode `.default`, options `[.duckOthers, .interruptSpokenAudioAndMixWithOthers]`. Activate when guidance starts; deactivate with `.notifyOthersOnDeactivation` on stop (R8.1).
+- One `AVAudioEngine` with `AVAudioPlayerNode` → `AVAudioMixerNode`. Tones are synthesised into `AVAudioPCMBuffer`s at start-up (no asset files), mono at 44.1 kHz with 5 ms attack/release envelopes.
+- Panning: `playerNode.pan = -1` (left) or `+1` (right); centre (0) for centre cues.
+- Cue sound table (frequency in Hz, rhythm as on/off ms). Left and right differ in pan AND rhythm (R4.8):
+
+| Cue | Pan | Pitch | Pattern |
+|---|---|---|---|
+| turn left, small | −1 | 600 | 1 beep 200 ms |
+| turn left, medium | −1 | 800 | 2 beeps 120 ms, gap 80 |
+| turn left, large | −1 | 1000 | 3 beeps 100 ms, gap 60 |
+| turn right, small | +1 | 600 | 1 beep 200 ms, then 1 short 60 ms click |
+| turn right, medium | +1 | 800 | 2 beeps 120 ms, gap 80, then click |
+| turn right, large | +1 | 1000 | 3 beeps 100 ms, gap 60, then click |
+| turn around | 0 | 400→300 sweep | 600 ms down-sweep, twice |
+| on-course tick | 0 | 500 | 40 ms, 30% volume |
+| back on course | 0 | 700→1000 | 250 ms up-sweep |
+| arrived | 0 | 800/1000/1200 | 3 rising notes |
+| signal lost | 0 | 300 | 3 low 300 ms beeps |
+| signal restored | 0 | 1000 | 2 short beeps |
+| low accuracy | 0 | 350 | 1 beep 500 ms |
+| direction unreliable | 0 | 350/350 | 2 beeps 150 ms alternating with 450 |
+| started / stopped | 0 | up/down sweep | 300 ms |
+
+- **Mono fallback (R4.9):** when `AVAudioSession.currentRoute` has a single-channel output (checked via `outputs.first?.channels.count` and Bluetooth mono profiles), turn cues use a pitch glide: left falls, right rises, same urgency rhythms.
+- **Scheduling:** `CueScheduler` holds a single playing slot. A new cue replaces a lower-priority one; priority: safety (`signalLost`, `lowAccuracy`, `arrived`) > turn cues > ticks. Speech is queued; while speech plays, tone cues are held and dropped if older than 2 s.
+- **Volume:** `cueVolume` scales `mainMixerNode.outputVolume`; users can also raise device volume. A "Test sounds" screen plays every row of the table.
+- **Cue style = speech (R8.3):** `.turn(side, urgency)` is rendered by `SpeechAnnouncer` as "Left 30" / "Right 45" using the current absolute error rounded to 5°; safety cues keep their tones. `AVSpeechSynthesizer` uses `AVSpeechSynthesisVoice(language:)`, defaulting to the system language and falling back to English.
+- **Interruptions:** observe `AVAudioSession.interruptionNotification` and `routeChangeNotification`; on interruption end, restart the engine and replay nothing stale. On headphones unplugged, the route moves to the speaker automatically and playback continues (no pause).
+
+## 8. Location and background (`LocationService`)
+
+- `CLLocationManager` with `desiredAccuracy = kCLLocationAccuracyBest`, `distanceFilter = kCLDistanceFilterNone`, `activityType = .otherNavigation`, `allowsBackgroundLocationUpdates = true`, `pausesLocationUpdatesAutomatically = false`, `showsBackgroundLocationIndicator = true`.
+- `startUpdatingHeading()` with `headingFilter = 5`; `headingOrientation = .portrait`. `CLHeading.headingAccuracy` feeds `compassAccuracy`. The heading calibration prompt is suppressed (`shouldDisplayHeadingCalibration` returns false) because a pop-up cannot be handled in a whiteout; instead the unreliable cue fires.
+- Authorization flow (R10.2): first guidance start → `requestWhenInUseAuthorization()`, then `requestAlwaysAuthorization()`. If denied, `GuidanceScreen` is replaced by an explanatory view with a button to `UIApplication.openSettingsURLString` (R10.3). Guidance still works with "When In Use" because the background location indicator is allowed; the Always prompt is requested but not required.
+- Samples are merged into a `Sample` by a small combiner: latest location + latest heading, emitted on each location update and on heading changes.
+- A watchdog `Task` ticks every second; it feeds a "no new fix" sample so signal-loss (15 s) is detected even when no updates arrive.
+- The app disables the idle timer only while the guidance screen is visible and keeps running with the screen locked (`audio` + `location` background modes). The guidance engine runs from the location callback, which continues in the background.
+- Battery (R7.4): `UIDevice.isBatteryMonitoringEnabled = true`; at ≤ 20% and ≤ 10% emit `.speak("Battery 20 percent")` once each.
+- Quick stop (R3.5): `MPRemoteCommandCenter` `togglePlayPauseCommand`/`pauseCommand` handlers; two presses within 1.0 s stop guidance. `togglePlayPause` single press triggers "Say direction" (R5.3). This needs an active `MPNowPlayingInfoCenter` entry (title "Whiteout Navigator guidance") which is set when guidance starts.
+
+Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. The audio engine is stopped between cues when the gap is > 5 s and restarted before the next cue (`engine.start()` is cheap, ~10 ms). Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).
+
+## 9. Offline maps
+
+- **Tile storage:** `Application Support/Tiles/<z>/<x>/<y>.png`, plus `areas.json` listing `OfflineArea { id, name, bounds (south, west, north, east), minZoom = 10, maxZoom = 15, tileCount, bytes, createdAt }`. Tiles shared by overlapping areas are reference-counted through the area list: deleting an area removes only tiles not covered by other areas.
+- **`TileMath`:** converts bounds → tile ranges per zoom with Web Mercator formulas, returns total tile count; size estimate = count × 20 KB average (updated with a running average during the download). The UI blocks areas above 20 000 tiles (about 400 MB) with a message to select a smaller area.
+- **`TileDownloader`:** `actor` using `URLSession` with `httpMaximumConnectionsPerHost = 2`, a 100 ms delay between requests, `User-Agent: WhiteoutNavigator/1.0 (contact)`. It skips tiles already on disk, retries each failed tile 3 times with backoff, reports `Progress(done, total, bytes)` via `AsyncStream`, and supports cancel (partial tiles stay and are counted in the area when completed; a cancelled area is removed). Resumable: re-running the same area skips existing files.
+- **`OfflineTileOverlay: MKTileOverlay`:** overrides `loadTile(at:result:)` to read from disk; on a miss it returns a transparent placeholder (no network, R2.3). Online fetching of missing tiles while browsing is **not** done, to keep within the OpenTopoMap usage policy. `canReplaceMapContent = true`, `minimumZ = 10`, `maximumZ = 15`; MapKit over-zooms beyond 15.
+- **Before any area is downloaded:** the map shows Apple's standard map with a banner "Download an area for contour maps". The standard map is used only as a locator. A coordinate-only Target is accepted outside downloaded areas with a warning (R2.5).
+- **Attribution:** "© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)" shown in a corner label and the About screen.
+- **Area selection UI:** the user pans the map to the desired view and taps "Download this view"; the visible `MKCoordinateRegion` becomes the bounds. Name defaults to a reverse-geocoded place name if online, otherwise "Area <date>".
+
+## 10. UI
+
+- **MapScreen:** `MapView` wrapper; long-press (`UILongPressGestureRecognizer`, 0.5 s) places `TargetAnnotation`; a bottom panel shows "Target: 1.4 km, bearing 042°", buttons "Start Guidance", "Clear Target", "Offline maps", "Settings". User-location dot shown. The Target is also drawn with a straight line to the current position.
+- **GuidanceScreen:** black background, white/yellow text, giant arrow rotated by the course error, distance, bearing, accuracy, battery; buttons: **Stop** (full-width, ≥ 80 pt tall), **Say direction** (≥ 60 pt). Screen stays awake only when visible. All text uses Dynamic Type and has VoiceOver labels. No animations that require attention.
+- **SettingsScreen:** controls for every item in R8.2 and R6.4, plus Test sounds.
+- **First launch:** `SafetyNoticeView` sheet with "I understand" button; the acceptance is persisted (R7.5).
+- **Accessibility:** all controls ≥ 60×60 pt (R9.3), colour contrast ≥ 7:1 on the guidance screen.
+
+## 11. Persistence (`Persistence.swift`)
+
+`JSONStore<T: Codable>` writes atomically (`.atomic`) to Application Support: `target.json`, `settings.json`, `areas.json`, `flags.json` (safety notice accepted). Loading errors fall back to defaults and are logged with `os.Logger`. Nothing is sent over the network except tile downloads (R10.1); no analytics SDKs.
+
+## 12. Error handling
+
+| Situation | Behaviour |
+|---|---|
+| Location denied | Explanation screen, no guidance (R10.3) |
+| GPS fix lost > 15 s | `signalLost` cue; resumes automatically |
+| Compass unreliable & slow | `directionUnreliable` cue, no left/right cues |
+| Audio engine fails to start | Retry once; fall back to speech; show an alert when screen is visible |
+| Tile download fails | Per-tile retry; area marked "incomplete" with a retry button |
+| Disk full | Download stops with message; partial area kept and flagged |
+| App killed in background | Guidance ends; on next launch the Target persists, guidance does not auto-resume |
+
+## 13. Testing strategy
+
+- **Unit tests (XCTest/Swift Testing), no device needed:**
+  - `Geo`: known city pairs for distance/bearing; error wrap-around cases (heading 350°, bearing 10° → +20°; heading 10°, bearing 350° → −20°).
+  - `GuidanceEngine`: scripted sample sequences covering each acceptance criterion in R4–R7: urgency steps, hysteresis, back-on-course once, tick spacing, turn-around, signal loss at 15 s, restore, low accuracy throttle, arrival, distance buckets, compass fallback, unreliable compass.
+  - `TileMath`: tile indices for known coordinates, counts for bounds.
+  - `AudioCueEngine`: buffer synthesis lengths/frequencies via zero-crossing count; pan values for left/right.
+  - `Persistence`: round-trip and corrupt-file fallback.
+- **Simulation:** a `SampleReplay` tool feeding a recorded or synthetic GPX track into the engine, used in a debug "Simulate" mode (Xcode scheme location simulation also works).
+- **On-device checks (manual):** background run with screen locked for 1 hour (battery ≤ 10%), headphones in/out, Bluetooth mono routes, cold-weather glove tapping, audible over wind test, airplane-mode offline map use.
+- **Traceability:** each test file header lists the requirement IDs it covers.
+
+## 14. Project setup
+
+- Xcode project `WhiteoutNavigator.xcodeproj`, iOS deployment target 17.0, SwiftUI lifecycle, Swift Package for the `Core` module (`WhiteoutCore`) so that its tests run via `swift test` on macOS without a simulator.
+- Info.plist keys: `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, `UIBackgroundModes` = `location`, `audio`.
+- No third-party dependencies.

@@ -1,0 +1,156 @@
+import Foundation
+
+/// Pure state machine: feed samples, get cues. No platform imports.
+public struct GuidanceEngine {
+    // Tunables (design section 6)
+    static let staleFixSeconds = 15.0
+    static let maxAccuracy = 50.0
+    static let minCourseSpeed = 0.5
+    static let maxCompassError = 25.0
+    static let hysteresis = 2.0
+    static let turnAroundDegrees = 150.0
+    static let smoothing = 0.5
+
+    private var started: Date?
+    private var lastFixTime: Date?
+    private var signalLost = false
+    private var lastLowAccuracy: Date?
+    private var lastUnreliable: Date?
+    private var lastBucket: Int?
+    private var inDeadBand = true
+    private var lastTurnCue: Date?
+    private var lastTick: Date?
+    private var smoothX: Double?
+    private var smoothY = 0.0
+    public private(set) var arrived = false
+
+    public init() {}
+
+    public mutating func process(_ s: Sample, target: Coordinate,
+                                 settings rawSettings: GuidanceSettings) -> [Cue] {
+        if arrived { return [] }
+        let settings = rawSettings.clamped()
+        let now = s.time
+        if started == nil { started = now; lastFixTime = now }
+        var cues: [Cue] = []
+
+        // 1. Signal handling (R7.1, R7.2)
+        guard let pos = s.position else {
+            if !signalLost, now.timeIntervalSince(lastFixTime ?? now) > Self.staleFixSeconds {
+                signalLost = true
+                cues.append(.signalLost)
+            }
+            return cues
+        }
+        lastFixTime = now
+        if signalLost { signalLost = false; cues.append(.signalRestored) }
+
+        // 2. Accuracy (R7.3)
+        if s.horizontalAccuracy > Self.maxAccuracy {
+            if lastLowAccuracy.map({ now.timeIntervalSince($0) >= 60 }) ?? true {
+                lastLowAccuracy = now
+                cues.append(.lowAccuracy)
+            }
+            return cues
+        }
+
+        // 3. Arrival (R6.2, R6.3)
+        let dist = Geo.distance(pos, target)
+        if dist <= settings.arrivalRadiusMetres {
+            arrived = true
+            cues.append(.arrived)
+            cues.append(.speak("Target reached"))
+            return cues
+        }
+
+        // 4. Distance announcements (R6.1)
+        if let interval = settings.distanceAnnounceMetres {
+            let bucket = Int(dist / Double(interval))
+            if let last = lastBucket, bucket < last {
+                cues.append(.speak("\(Self.roundedMetres(dist)) metres"))
+            }
+            if lastBucket == nil || bucket < lastBucket! { lastBucket = bucket }
+            else if bucket > lastBucket! + 1 { lastBucket = bucket } // moved away: re-arm
+        }
+
+        // 5. Heading source (R5)
+        guard let rawHeading = Self.heading(for: s) else {
+            if lastUnreliable.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
+                lastUnreliable = now
+                cues.append(.directionUnreliable)
+            }
+            return cues
+        }
+
+        // 6. Smooth the heading on the unit circle (avoids 359 -> 1 artefacts)
+        let r = rawHeading * .pi / 180
+        if let sx = smoothX {
+            smoothX = Self.smoothing * sin(r) + (1 - Self.smoothing) * sx
+            smoothY = Self.smoothing * cos(r) + (1 - Self.smoothing) * smoothY
+        } else {
+            smoothX = sin(r); smoothY = cos(r)
+        }
+        let heading = Geo.normalize360(atan2(smoothX!, smoothY) * 180 / .pi)
+        let err = Geo.courseError(heading: heading, bearing: Geo.bearing(from: pos, to: target))
+        let a = abs(err)
+        let band = settings.deadBandDegrees
+
+        // Hysteresis (R4.5)
+        var backOnCourse = false
+        if inDeadBand {
+            if a > band { inDeadBand = false }
+        } else if a <= max(0, band - Self.hysteresis) {
+            inDeadBand = true
+            backOnCourse = true
+        }
+
+        // 7. Cues (R4.2 - R4.7)
+        if inDeadBand {
+            if backOnCourse {
+                cues.append(.backOnCourse)
+                lastTick = now
+            } else if lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
+                lastTick = now
+                cues.append(.onCourseTick)
+            }
+        } else if a > Self.turnAroundDegrees {
+            if Self.due(lastTurnCue, now, 3.0) { lastTurnCue = now; cues.append(.turnAround) }
+        } else {
+            let urgency: Urgency = a < 30 ? .small : (a < 60 ? .medium : .large)
+            let gap: Double = urgency == .small ? 2.5 : (urgency == .medium ? 1.5 : 0.8)
+            if Self.due(lastTurnCue, now, gap) {
+                lastTurnCue = now
+                cues.append(.turn(err < 0 ? .left : .right, urgency))
+            }
+        }
+        return cues
+    }
+
+    /// Text for the "Say direction" control (R5.3). Ignores cooldowns, keeps no state.
+    public func describe(_ s: Sample, target: Coordinate) -> Cue {
+        guard let pos = s.position else { return .speak("No GPS signal") }
+        let dist = "\(Self.roundedMetres(Geo.distance(pos, target))) metres"
+        guard let h = Self.heading(for: s) else { return .speak("Direction unreliable, \(dist)") }
+        let err = Geo.courseError(heading: h, bearing: Geo.bearing(from: pos, to: target))
+        let deg = Int((abs(err) / 5).rounded() * 5)
+        if deg == 0 || abs(err) <= 5 { return .speak("On course, \(dist)") }
+        if abs(err) > Self.turnAroundDegrees { return .speak("Turn around, \(dist)") }
+        return .speak("Turn \(err < 0 ? "left" : "right"), \(deg) degrees, \(dist)")
+    }
+
+    // MARK: helpers
+
+    static func heading(for s: Sample) -> Double? {
+        if s.speed >= minCourseSpeed, let c = s.course, c >= 0 { return c }
+        if let h = s.compassHeading, let acc = s.compassAccuracy, acc >= 0, acc <= maxCompassError {
+            return h
+        }
+        return nil
+    }
+
+    static func due(_ last: Date?, _ now: Date, _ gap: Double) -> Bool {
+        last.map { now.timeIntervalSince($0) >= gap } ?? true
+    }
+
+    static func roundedMetres(_ d: Double) -> Int { Int((d / 10).rounded() * 10) }
+}
