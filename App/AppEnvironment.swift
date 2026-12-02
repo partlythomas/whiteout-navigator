@@ -61,7 +61,7 @@ final class AppEnvironment: ObservableObject {
     func startSimulation() {
         guard let t = target else { return }
         Task { _ = await controller.start(target: t, settings: settings,
-                                          simulated: GuidanceController.demoTrack(to: t)) }
+                                          scenario: SimulationScenario.make(to: t)) }
     }
 
     // MARK: offline areas

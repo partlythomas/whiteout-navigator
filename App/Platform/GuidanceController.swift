@@ -15,6 +15,8 @@ final class GuidanceController: ObservableObject {
 
     @Published private(set) var isActive = false
     @Published private(set) var display = Display()
+    /// Current part of the scripted trip while simulating, else nil.
+    @Published private(set) var simPhase: SimulationScenario.Phase?
 
     let location: LocationService
     let audio = AudioCueEngine()
@@ -37,10 +39,11 @@ final class GuidanceController: ObservableObject {
     // MARK: start / stop
 
     /// Returns false when location permission is denied (R10.3).
-    /// `simulated` feeds a fixed track instead of GPS (debug mode).
-    func start(target: Coordinate, settings: GuidanceSettings, simulated: [Sample]? = nil) async -> Bool {
+    /// `scenario` feeds a scripted trip instead of GPS (debug mode), played at 2x speed.
+    func start(target: Coordinate, settings: GuidanceSettings,
+               scenario: [SimulationScenario.Step]? = nil) async -> Bool {
         guard !isActive else { return true }
-        if simulated == nil {
+        if scenario == nil {
             guard await location.ensureAuthorized() else { return false }
         }
         self.target = target
@@ -63,13 +66,17 @@ final class GuidanceController: ObservableObject {
         headset.start()
         submit(.guidanceStarted)
 
-        if let sim = simulated {
+        if let steps = scenario {
+            let t0 = Date()
             tasks.append(Task { [weak self] in
-                for s in sim {
+                for step in steps {
                     guard !Task.isCancelled, let self else { return }
-                    var s = s; s.time = Date()
+                    // Sample times stay in simulated seconds so the engine's timers behave as on a trip.
+                    var s = step.sample
+                    s.time = t0.addingTimeInterval(s.time.timeIntervalSince(steps[0].sample.time))
+                    self.simPhase = step.phase
                     self.handle(s)
-                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    try? await Task.sleep(nanoseconds: 500_000_000)
                 }
             })
         } else {
@@ -97,6 +104,7 @@ final class GuidanceController: ObservableObject {
         location.stop()
         headset.stop()
         isActive = false
+        simPhase = nil
         speech.stop()
         if announce { play(.guidanceStopped) }
         Task { [audio] in
@@ -181,21 +189,4 @@ final class GuidanceController: ObservableObject {
     private var lastSpokenTurn = Date.distantPast
 
     func updateSettings(_ s: GuidanceSettings) { settings = s.clamped() }
-
-    // MARK: debug simulation
-
-    /// About 1.2 km track toward `target`, starting 25 degrees off, corrected after 40 s.
-    static func demoTrack(to target: Coordinate) -> [Sample] {
-        var pos = Coordinate(lat: target.lat - 1200 / 111_195, lon: target.lon)
-        var out: [Sample] = []
-        for i in 0..<600 {
-            let course = i < 40 ? 25.0 : Geo.bearing(from: pos, to: target)
-            let r = course * .pi / 180
-            pos = Coordinate(lat: pos.lat + 4 * cos(r) / 111_195,
-                             lon: pos.lon + 4 * sin(r) / (111_195 * cos(pos.lat * .pi / 180)))
-            out.append(Sample(time: Date(), position: pos, speed: 4, course: course))
-            if Geo.distance(pos, target) < 20 { break }
-        }
-        return out
-    }
 }

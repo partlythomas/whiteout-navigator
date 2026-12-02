@@ -105,7 +105,7 @@ struct MapScreen: View {
                         Text(env.t("Clear Target", "Fjern mål")).frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.bordered)
                     Button { env.startGuidance() } label: {
-                        Text(env.t("Start Guidance", "Start veiledning")).bold()
+                        Text(env.t("Start Navigation", "Start navigasjon")).bold()
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.borderedProminent)
                 }
@@ -135,8 +135,8 @@ struct PermissionDeniedView: View {
         VStack(spacing: 16) {
             Image(systemName: "location.slash").font(.system(size: 48))
             Text(env.t("Location is off", "Posisjon er slått av")).font(.title2).bold()
-            Text(env.t("Guidance cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so guidance keeps working with the screen off.",
-                       "Veiledning virker ikke uten posisjonen din. Slå på Posisjon for denne appen i Innstillinger. Velg «Alltid» så veiledningen fortsetter når skjermen er av."))
+            Text(env.t("Navigation cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so navigation keeps working with the screen off.",
+                       "Navigasjon virker ikke uten posisjonen din. Slå på Posisjon for denne appen i Innstillinger. Velg «Alltid» så navigasjonen fortsetter når skjermen er av."))
                 .multilineTextAlignment(.center)
             Button(env.t("Open Settings", "Åpne Innstillinger")) {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }

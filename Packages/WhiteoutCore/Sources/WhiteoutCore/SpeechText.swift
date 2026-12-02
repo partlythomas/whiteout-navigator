@@ -31,8 +31,8 @@ public enum SpeechText {
         case .signalLost: return L.t("GPS signal lost", "Mistet GPS-signal")
         case .signalRestored: return L.t("GPS signal back", "GPS-signal tilbake")
         case .lowAccuracy: return L.t("Low GPS accuracy", "Dårlig GPS-nøyaktighet")
-        case .guidanceStarted: return L.t("Guidance started", "Veiledning startet")
-        case .guidanceStopped: return L.t("Guidance stopped", "Veiledning stoppet")
+        case .guidanceStarted: return L.t("Navigation started", "Navigasjon startet")
+        case .guidanceStopped: return L.t("Navigation stopped", "Navigasjon stoppet")
         case .distanceCall(let m): return distance(Double(m), L)
         case .targetReached: return targetReached(L)
         case .arrived: return nil            // the arrival tone is followed by "Target reached"
@@ -71,8 +71,8 @@ public enum SpeechText {
             (L.t("Signal lost", "Mistet signal"), .signalLost),
             (L.t("Signal restored", "Signal tilbake"), .signalRestored),
             (L.t("Low accuracy", "Dårlig nøyaktighet"), .lowAccuracy),
-            (L.t("Guidance started", "Veiledning startet"), .guidanceStarted),
-            (L.t("Guidance stopped", "Veiledning stoppet"), .guidanceStopped),
+            (L.t("Navigation started", "Navigasjon startet"), .guidanceStarted),
+            (L.t("Navigation stopped", "Navigasjon stoppet"), .guidanceStopped),
             (L.t("Distance call", "Avstand"), .distanceCall(800)),
             (L.t("Arrived", "Fremme"), .targetReached),
         ]

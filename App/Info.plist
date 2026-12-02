@@ -26,7 +26,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Guidance must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.</string>
+	<string>Navigation must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Whiteout Navigator uses your position to tell you which way to turn toward your target.</string>
 	<key>UIBackgroundModes</key>

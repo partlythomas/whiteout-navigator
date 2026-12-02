@@ -23,8 +23,8 @@ struct TestSoundsScreen: View {
             (t("Signal restored", "Signal tilbake"), .signalRestored),
             (t("Low accuracy", "Dårlig nøyaktighet"), .lowAccuracy),
             (t("Direction unreliable", "Usikker retning"), .directionUnreliable),
-            (t("Guidance started", "Veiledning startet"), .guidanceStarted),
-            (t("Guidance stopped", "Veiledning stoppet"), .guidanceStopped),
+            (t("Navigation started", "Navigasjon startet"), .guidanceStarted),
+            (t("Navigation stopped", "Navigasjon stoppet"), .guidanceStopped),
         ]
     }
 

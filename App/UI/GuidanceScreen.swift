@@ -10,6 +10,13 @@ struct GuidanceScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 20) {
+                if let phase = env.controller.simPhase {
+                    Text(env.t("Simulation", "Simulering") + ": " + phase.label(env.lang))
+                        .font(.headline).foregroundStyle(.black)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.yellow, in: Capsule())
+                        .multilineTextAlignment(.center)
+                }
                 Spacer()
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 140))

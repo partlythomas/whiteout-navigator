@@ -22,7 +22,7 @@ final class HeadsetControls {
             targets.append((cmd, t))
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: "Whiteout Navigator guidance"
+            MPMediaItemPropertyTitle: "Whiteout Navigator"
         ]
     }
 

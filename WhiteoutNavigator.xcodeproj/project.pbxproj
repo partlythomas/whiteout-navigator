@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02A31B081AF8F5D087FBD0FD /* SimulationScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */; };
 		03AFF3C4A7F7D2C4ADBA0458 /* DeviceLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F1CFC3F3421B69FD5176BA7 /* DeviceLogic.swift */; };
 		14D1E8F7EB112ABB19440F08 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A23FFCDF17CE17A2AC3C7E /* Geo.swift */; };
 		1F56675580F01F876FC5286C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1309E428067B8698ED446E29 /* Settings.swift */; };
@@ -118,6 +119,7 @@
 		D977EBC27F7672DC46737E8E /* SpeechText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechText.swift; sourceTree = "<group>"; };
 		D9789BFA58F1322759197F7C /* TileDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileDownloader.swift; sourceTree = "<group>"; };
 		F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSynth.swift; sourceTree = "<group>"; };
+		FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationScenario.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -161,6 +163,7 @@
 				AB5B85A988CB56ECC2E2F1B4 /* Persistence.swift */,
 				5FAEABEDE45FD73A066C4C9E /* SampleReplay.swift */,
 				1309E428067B8698ED446E29 /* Settings.swift */,
+				FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */,
 				D977EBC27F7672DC46737E8E /* SpeechText.swift */,
 				D9789BFA58F1322759197F7C /* TileDownloader.swift */,
 				59274D318BDC89A0902A6D0F /* TileMath.swift */,
@@ -431,6 +434,7 @@
 				A39D9CF181426889762F1C01 /* Persistence.swift in Sources */,
 				8353E5880B7CBCEDEF6E840C /* SampleReplay.swift in Sources */,
 				1F56675580F01F876FC5286C /* Settings.swift in Sources */,
+				02A31B081AF8F5D087FBD0FD /* SimulationScenario.swift in Sources */,
 				57A806CA9F806B46575731D2 /* SpeechText.swift in Sources */,
 				9D25FD81BFB5CD911068055F /* TileDownloader.swift in Sources */,
 				4BD9AA8EF57258E675BF2568 /* TileMath.swift in Sources */,

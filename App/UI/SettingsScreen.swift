@@ -39,15 +39,15 @@ struct SettingsScreen: View {
                 Toggle(env.t("Signal when standing still", "Signal når du står stille"),
                        isOn: $env.settings.stillSignalEnabled)
                 if env.settings.stillSignalEnabled {
-                    Picker(env.t("Every", "Hvert"), selection: $env.settings.stillSignalSeconds) {
+                    Picker(env.t("Interval", "Intervall"), selection: $env.settings.stillSignalSeconds) {
                         ForEach(GuidanceSettings.stillIntervalChoices, id: \.self) { Text("\($0) s").tag($0) }
                     }
                 }
             } header: {
                 Text(env.t("Standing still", "Stå stille"))
             } footer: {
-                Text(env.t("Plays two soft low notes while you stand still, so you know guidance is still running.",
-                           "Spiller to dempede, dype toner mens du står stille, så du vet at veiledningen fortsatt går."))
+                Text(env.t("Plays two soft low notes while you stand still, so you know navigation is still running.",
+                           "Spiller to dempede, dype toner mens du står stille, så du vet at navigasjonen fortsatt går."))
             }
             Section(env.t("Sound", "Lyd")) {
                 Picker(env.t("Cue style", "Signaltype"), selection: $env.settings.cueStyle) {
@@ -63,7 +63,7 @@ struct SettingsScreen: View {
             Section {
                 NavigationLink(env.t("About and map credits", "Om appen og kartkilder")) { AboutView() }
                 #if DEBUG
-                Button(env.t("Simulate guidance (needs a target)", "Simuler veiledning (krever et mål)")) {
+                Button(env.t("Simulate navigation (needs a target)", "Simuler navigasjon (krever et mål)")) {
                     env.startSimulation(); dismiss()
                 }
                 .disabled(env.target == nil)

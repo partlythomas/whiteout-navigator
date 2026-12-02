@@ -27,6 +27,7 @@ public struct GuidanceEngine {
     private var smoothY = 0.0
     private var stillSince: Date?
     private var stillAnchor: Coordinate?
+    private var stillCount = 0
     private var lastStill: Date?
     public private(set) var arrived = false
 
@@ -84,6 +85,11 @@ public struct GuidanceEngine {
         // Only leaving that circle resets the timer, so jumpy positions and speed spikes do not.
         let radius = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
         if let a = stillAnchor, Geo.distance(a, pos) <= radius {
+            // The anchor is the average of the positions while standing, so one jittery
+            // first fix does not push later fixes outside the circle.
+            stillCount += 1
+            let n = Double(stillCount)
+            stillAnchor = Coordinate(lat: a.lat + (pos.lat - a.lat) / n, lon: a.lon + (pos.lon - a.lon) / n)
             if settings.stillSignalEnabled, s.speed < Self.stillMaxSpeed,
                Self.due(lastStill ?? stillSince, now, Double(settings.stillSignalSeconds)) {
                 lastStill = now
@@ -91,6 +97,7 @@ public struct GuidanceEngine {
             }
         } else {
             stillAnchor = pos
+            stillCount = 1
             stillSince = now
             lastStill = nil
         }
