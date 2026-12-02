@@ -72,9 +72,15 @@ private func tmpDir() -> URL {
     @Test func coverage() throws {
         let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let s = OfflineTileStore(root: dir)
-        try s.save(OfflineArea(name: "A", bounds: a, tileCount: 1))
+        try s.save(OfflineArea(name: "A", bounds: a, tileCount: 1, complete: true))
         #expect(s.isCovered(Coordinate(lat: 61.02, lon: 8.05)))
         #expect(!s.isCovered(Coordinate(lat: 70, lon: 20)))
+    }
+    @Test func incompleteAreaIsNotCovered() throws {
+        let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = OfflineTileStore(root: dir)
+        try s.save(OfflineArea(name: "Half", bounds: a, tileCount: 1, complete: false))
+        #expect(!s.isCovered(Coordinate(lat: 61.02, lon: 8.05)))
     }
 }
 
@@ -94,7 +100,8 @@ private func tmpDir() -> URL {
         // second run fetches nothing: every tile is already on disk
         let d2 = TileDownloader(store: s, delayMillis: 0, fetch: { _ in throw URLError(.notConnectedToInternet) })
         let again = try await d2.download(area)
-        #expect(again.complete && again.bytes == 0)
+        #expect(again.complete && again.bytes == done.bytes)   // nothing fetched, full size kept
+        #expect(again.id == area.id && s.areas().count == 1)   // same record, no duplicate
     }
     @Test func failedTilesMarkIncomplete() async throws {
         let dir = tmpDir(); defer { try? FileManager.default.removeItem(at: dir) }
@@ -265,5 +272,38 @@ private func tmpDir() -> URL {
         #expect(s.prune(maxTiles: 5, maxAge: 7.5 * 86_400) == 5)
         for i in 0..<5 { #expect(s.hasTile(TileKey(z: 14, x: i, y: 0))) }
         for i in 5..<10 { #expect(!s.hasTile(TileKey(z: 14, x: i, y: 0))) }
+    }
+}
+
+// Covers: R6.2 (arrival counts distinct GPS fixes, not samples)
+@Suite struct DistinctFixTests {
+    private let near = Coordinate(lat: 60.009 - 11 / 111_195, lon: 8)   // 11 m from `target`
+
+    private func sample(fixAt f: Double, now: Double, heading: Double = 0) -> Sample {
+        SampleCombiner.sample(
+            fix: LocationFix(coordinate: near, horizontalAccuracy: 5, speed: 2, course: 0, timestamp: at(f)),
+            compassHeading: heading, compassAccuracy: 5, now: at(now))
+    }
+
+    @Test func compassUpdatesOfTheSameFixDoNotArrive() {
+        var e = GuidanceEngine()
+        // one fix at t=0, then three compass updates re-sending it within 2 s
+        for (i, now) in [0.0, 0.3, 0.9, 1.6].enumerated() {
+            let c = e.process(sample(fixAt: 0, now: now, heading: Double(i * 10)), target: target,
+                              settings: GuidanceSettings())
+            #expect(!c.contains(.arrived))
+        }
+        #expect(!e.arrived)
+        // a second, newer fix inside the radius: now it is two distinct fixes
+        #expect(e.process(sample(fixAt: 1, now: 1.8), target: target, settings: GuidanceSettings()).contains(.arrived))
+    }
+
+    @Test func plainSamplesStillCountAsNewFixes() {
+        // samples without fixTime (tests, simulation) are each a new fix at their own time
+        var e = GuidanceEngine()
+        let a = Sample(time: at(0), position: near, speed: 2, course: 0)
+        let b = Sample(time: at(1), position: near, speed: 2, course: 0)
+        #expect(!e.process(a, target: target, settings: GuidanceSettings()).contains(.arrived))
+        #expect(e.process(b, target: target, settings: GuidanceSettings()).contains(.arrived))
     }
 }

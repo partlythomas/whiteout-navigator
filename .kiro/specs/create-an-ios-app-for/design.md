@@ -70,6 +70,7 @@ struct Sample {            // one input tick
     var course: Double?              // degrees true, GPS course
     var compassHeading: Double?      // degrees true
     var compassAccuracy: Double?     // degrees, <0 = invalid
+    var fixTime: Date?               // when the GPS fix was measured; nil = new fix at `time`
 }
 
 enum Side { case left, right }
@@ -84,7 +85,9 @@ enum Cue: Equatable {
     case directionUnreliable
     case signalLost, signalRestored, lowAccuracy
     case arrived
-    case speak(String)               // distance announcements, "say direction"
+    case speak(String)               // free text, e.g. "say direction"
+    case distanceCall(Int)           // metres, always spoken (R6.1)
+    case targetReached               // always spoken after .arrived (R6.2)
 }
 
 struct GuidanceSettings: Codable {
@@ -108,15 +111,17 @@ struct GuidanceSettings: Codable {
 
 ## 6. GuidanceEngine (state machine)
 
-An `actor`/struct with one method: `mutating func process(_ s: Sample, target: Coordinate, settings: GuidanceSettings, now: Date) -> [Cue]`. It keeps these fields: `lastFixTime`, `signalLost`, `inDeadBand`, `lastTickTime`, `lastTurnCueTime`, `lastAnnouncedDistanceBucket`, `lastLowAccuracyWarning`, `arrived`.
+A struct with one main method: `mutating func process(_ s: Sample, target: Coordinate, settings: GuidanceSettings) -> [Cue]`. The current time is the sample's `time`. It keeps, among others: `lastFixTime`, `signalLost`, `lastSignalLostCue`, `lastFixStamp`, `insideCount`, `inDeadBand`, `lastTick`, `lastTurnCue`, `lastBucket`, `lastLowAccuracy`, the standing-still anchor and `arrived`.
+
+**Distinct fixes:** a `Sample` carries `fixTime`, when its GPS fix was measured (`SampleCombiner` sets it from `CLLocation.timestamp`). Compass updates re-send the same fix with a newer `time`, so counters that mean "fixes" (arrival confirmation, the standing-still average) only advance when `fixTime` is newer than the last one. Samples without `fixTime` (tests, simulation) count as a new fix at their `time`.
 
 Per sample, in order:
 
-1. **No fix / stale (R7.1, R7.2):** if `position == nil` or `now - lastFixTime > 15 s`, emit `.signalLost` once, set `signalLost`, return. On the first valid fix after loss, emit `.signalRestored`.
-2. **Accuracy (R7.3):** if `horizontalAccuracy > 50`, emit `.lowAccuracy` at most once per 60 s. Course cues still continue only if accuracy ≤ 50; otherwise return after the warning.
-3. **Arrival (R6.2, R6.3):** if `distance ≤ arrivalRadius`, emit `.arrived`, `.speak("Target reached")`, mark `arrived`, return. The caller stops guidance.
-4. **Distance announcements (R6.1):** compute `bucket = floor(distance / interval)`. When `bucket` is lower than `lastAnnouncedDistanceBucket`, emit `.speak("<n> metres")` (rounded to the interval) and update the bucket. First sample sets the bucket without speaking.
-5. **Standing still (R5.5):** keep an anchor position. While the fix stays within `r = min(25, max(10, horizontalAccuracy))` metres of the anchor, the skier counts as standing; leaving the circle moves the anchor there and restarts the timer. If `stillSignalEnabled` and the reported speed is below 1.5 m/s, emit `.standingStill` once `stillSignalSeconds` have passed since the anchor was set (or since the last one). Position jitter and short speed spikes therefore do not reset the timer, and real skiing (≥ 1.5 m/s) never triggers it. This runs before the heading check, so it also plays when the compass is unreliable.
+1. **No fix / stale (R7.1, R7.2):** if `position == nil` and more than 15 s have passed since the last fix, emit `.signalLost`, then again every 30 s while the loss lasts; return. On the first fix after a loss, emit `.signalRestored`.
+2. **Accuracy (R7.3):** if `horizontalAccuracy > 50`, emit `.lowAccuracy` at most once per 60 s and return.
+3. **Arrival (R6.2, R6.3):** a distinct fix that is within the arrival radius and has `horizontalAccuracy ≤` the radius raises `insideCount`; any fix outside, or less accurate than the radius, resets it to 0. At 2 consecutive such fixes, emit `.arrived` then `.targetReached`, mark `arrived` and return. The caller ends navigation 6 s later.
+4. **Distance announcements (R6.1):** compute `bucket = floor(distance / interval)`. When `bucket` drops below the last one, emit `.distanceCall(metres rounded to 10)` and update it. The first sample sets the bucket without a call.
+5. **Standing still (R5.5):** keep an anchor position. While the fix stays within `r = min(25, max(10, horizontalAccuracy))` metres of the anchor, the skier counts as standing, and each distinct fix moves the anchor to the running average of the standing fixes. Leaving the circle moves the anchor to the new fix and restarts the timer. If `stillSignalEnabled` and the reported speed is below 1.5 m/s, emit `.standingStill` once `stillSignalSeconds` have passed since the anchor was set (or since the last one). This runs before the heading check, so it also plays when the compass is unreliable.
 6. **Heading choice (R5):** if `speed ≥ 0.5` and `course != nil` use `course`; else if `compassAccuracy` is valid and ≤ 25° use `compassHeading`; else emit `.directionUnreliable` (at most once every 30 s) and return.
 7. **Course error (R4):** `e = courseError(heading, bearing)`; `a = |e|`.
    - `a > 150`: emit `.turnAround` (repeat every 3 s).
@@ -178,7 +183,7 @@ Battery budget (R9): GPS at best accuracy plus a single audio engine running idl
 
 - **Tile storage:** `Application Support/Tiles/<z>/<x>/<y>.png`, plus `areas.json` listing `OfflineArea { id, name, bounds (south, west, north, east), minZoom = 10, maxZoom = 15, tileCount, bytes, createdAt }`. Tiles shared by overlapping areas are reference-counted through the area list: deleting an area removes only tiles not covered by other areas.
 - **`TileMath`:** converts bounds → tile ranges per zoom with Web Mercator formulas, returns total tile count; size estimate = count × 20 KB average. OpenTopoMap forbids saving more than 250 tiles at zoom 13 or higher for offline use, so `isAllowed` caps an area at 250 detailed tiles (z13–15); overview zooms 10–12 do not count. That is roughly 6 × 6 km at 61° N. The screen shows "Detailed tiles: n of 250" and blocks larger areas.
-- **`TileDownloader`:** `actor` using `URLSession` with `httpMaximumConnectionsPerHost = 2`, a 100 ms delay between requests, `User-Agent: WhiteoutNavigator/1.0 (contact)`. It skips tiles already on disk, retries each failed tile 3 times with backoff, reports `Progress(done, total, bytes)` via `AsyncStream`, and supports cancel (partial tiles stay and are counted in the area when completed; a cancelled area is removed). Resumable: re-running the same area skips existing files.
+- **`TileDownloader`:** `actor` using `URLSession` with a 100 ms delay between requests and the app User-Agent. It skips tiles already on disk (counting their size), retries each failed tile 3 times with backoff, accepts only PNG/JPEG bytes, reports `DownloadProgress(done, failed, total, bytes)` through a progress closure, and supports cancel (a cancelled area is removed). Re-running the same area, as the Retry button does, keeps its id and fetches only missing tiles.
 - **`OfflineTileOverlay: MKTileOverlay`** (OpenTopoMap at all times, R1.4): `loadTile` reads the downloaded areas, then the browse cache (`Caches/WhiteoutNavigatorTiles`, which iOS may clear), then fetches `https://{a,b,c}.tile.opentopomap.org/z/x/y.png` through a shared `URLSession` (2 connections per host, app User-Agent) and saves the tile to the cache. This is ordinary viewing, which OpenTopoMap allows. Offline, a missing tile is cut from a coarser saved tile up to 4 zoom levels up and enlarged (R2.3). With nothing saved the tile fails and stays blank (MapKit retries it later). `canReplaceMapContent = true`, so Apple's map never shows, not even while tiles load. `minimumZ = 3`, `maximumZ = 17`.
 - A coordinate-only Target is accepted where no map is saved, with a warning (R2.5).
 - **Tile safety:** only bytes that start with a PNG or JPEG signature are saved or shown. Anything else (a captive-portal page served with HTTP 200, an error body) counts as a failed tile: the downloader marks the area incomplete and the overlay falls back to a coarser saved tile. With no network (`NWPathMonitor`), the overlay answers from disk at once. Online requests time out after 6 s, then fall back the same way.
@@ -226,7 +231,7 @@ Battery budget (R9): GPS at best accuracy plus a single audio engine running idl
 | GPS fix lost > 15 s | `signalLost` cue; resumes automatically |
 | Compass unreliable & slow | `directionUnreliable` cue, no left/right cues |
 | Audio engine fails to start | Retry once; fall back to speech; show an alert when screen is visible |
-| Tile download fails | Per-tile retry; area marked "incomplete" with a retry button |
+| Tile download fails | Per-tile retry (3 tries); a non-image body counts as a failure; the area is marked "incomplete", does not count as covered (the target still shows "no offline map"), and has a Retry button that finishes it under the same record, skipping tiles already saved |
 | Disk full | Download stops with message; partial area kept and flagged |
 | App killed in background | Guidance ends; on next launch the Target persists, guidance does not auto-resume |
 

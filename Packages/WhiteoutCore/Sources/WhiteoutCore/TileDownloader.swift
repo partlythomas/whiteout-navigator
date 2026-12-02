@@ -74,6 +74,7 @@ public actor TileDownloader {
             }
             if store.hasTile(k) {
                 p.done += 1
+                p.bytes += store.tileBytes(k)      // keep the area's real size after a retry
             } else if let u = url(for: k), let data = await fetchWithRetry(u) {
                 try store.writeTile(data, for: k)
                 p.done += 1; p.bytes += data.count

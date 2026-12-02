@@ -21,6 +21,7 @@ public struct GuidanceEngine {
     private var signalLost = false
     private var lastSignalLostCue: Date?
     private var insideCount = 0
+    private var lastFixStamp: Date?
     private var lastLowAccuracy: Date?
     private var lastUnreliable: Date?
     private var lastBucket: Int?
@@ -58,6 +59,10 @@ public struct GuidanceEngine {
         }
         lastFixTime = now
         if signalLost { signalLost = false; cues.append(.signalRestored) }
+        // Is this a new GPS fix, or the same fix re-sent with a compass update?
+        let fixStamp = s.fixTime ?? s.time
+        let newFix = lastFixStamp.map { fixStamp > $0 } ?? true
+        if newFix { lastFixStamp = fixStamp }
 
         // 2. Accuracy (R7.3)
         if s.horizontalAccuracy > Self.maxAccuracy {
@@ -68,11 +73,12 @@ public struct GuidanceEngine {
             return cues
         }
 
-        // 3. Arrival (R6.2, R6.3): two fixes in a row inside the radius, each accurate to within the
-        // radius, so one jumpy fix cannot end navigation while the skier is still far off.
+        // 3. Arrival (R6.2, R6.3): two distinct fixes in a row inside the radius, each accurate to
+        // within the radius, so one jumpy fix cannot end navigation while the skier is still far off.
+        // A compass update re-sends the same fix; it must not count as a second one.
         let dist = Geo.distance(pos, target)
         if dist <= settings.arrivalRadiusMetres, s.horizontalAccuracy <= settings.arrivalRadiusMetres {
-            insideCount += 1
+            if newFix { insideCount += 1 }
             if insideCount >= Self.arrivalFixes {
                 arrived = true
                 cues.append(.arrived)
@@ -99,10 +105,12 @@ public struct GuidanceEngine {
         let radius = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
         if let a = stillAnchor, Geo.distance(a, pos) <= radius {
             // The anchor is the average of the positions while standing, so one jittery
-            // first fix does not push later fixes outside the circle.
-            stillCount += 1
-            let n = Double(stillCount)
-            stillAnchor = Coordinate(lat: a.lat + (pos.lat - a.lat) / n, lon: a.lon + (pos.lon - a.lon) / n)
+            // first fix does not push later fixes outside the circle. Only new fixes count.
+            if newFix {
+                stillCount += 1
+                let n = Double(stillCount)
+                stillAnchor = Coordinate(lat: a.lat + (pos.lat - a.lat) / n, lon: a.lon + (pos.lon - a.lon) / n)
+            }
             if settings.stillSignalEnabled, s.speed < Self.stillMaxSpeed,
                Self.due(lastStill ?? stillSince, now, Double(settings.stillSignalSeconds)) {
                 lastStill = now

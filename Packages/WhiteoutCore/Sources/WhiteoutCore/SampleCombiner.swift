@@ -28,6 +28,6 @@ public enum SampleCombiner {
         }
         return Sample(time: now, position: f.coordinate, horizontalAccuracy: f.horizontalAccuracy,
                       speed: f.speed, course: f.course,
-                      compassHeading: compassHeading, compassAccuracy: compassAccuracy)
+                      compassHeading: compassHeading, compassAccuracy: compassAccuracy, fixTime: f.timestamp)
     }
 }

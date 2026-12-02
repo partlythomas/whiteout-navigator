@@ -43,6 +43,7 @@ Acceptance criteria:
 4. WHEN the user opens the map area list, THE app SHALL list downloaded areas with size and SHALL allow deleting each one.
 5. IF the user tries to set a Target outside any downloaded area while offline, THEN THE app SHALL still accept the Target (coordinates only) and SHALL warn that no map is available there.
 6. WHEN the map is viewed online, THE app SHALL save the viewed tiles in a cache and SHALL use them later without network; offline, a missing tile SHALL be shown enlarged from a coarser saved tile when one exists.
+7. IF a download does not finish (failed tiles, or the app was stopped), THEN THE area SHALL be shown as incomplete, SHALL NOT count as covering the Target (the "no offline map" warning stays), and SHALL offer a Retry action that finishes the same area, fetching only the missing tiles.
 
 ### R3. Start and stop guidance
 

@@ -57,7 +57,8 @@ final class AppEnvironment: ObservableObject {
 
     private func reloadAreas() { areas = tileStore.areas() }
 
-    func isCovered(_ c: Coordinate) -> Bool { areas.contains { TileMath.contains($0.bounds, c) } }
+    /// Only complete areas count: a half-finished download must still show the "no offline map" warning.
+    func isCovered(_ c: Coordinate) -> Bool { areas.contains { $0.complete && TileMath.contains($0.bounds, c) } }
 
     /// Language for screens and speech, from the setting (R11).
     var lang: Language { settings.language.resolved() }
@@ -91,17 +92,29 @@ final class AppEnvironment: ObservableObject {
                               "Området er for stort (\(detail) detaljerte fliser, OpenTopoMap tillater \(limit)). Zoom inn og prøv igjen.")
             return
         }
-        downloadError = nil
         let name = t("Area", "Område") + " " + Date().formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
             .locale(lang.locale))
-        let area = OfflineArea(name: name, bounds: bounds, tileCount: count)
+        run(OfflineArea(name: name, bounds: bounds, tileCount: count))
+    }
+
+    /// Finishes an incomplete or interrupted area under the same record. Tiles already on disk
+    /// are skipped, so only the missing ones are fetched.
+    func retry(_ area: OfflineArea) { run(area) }
+
+    private func run(_ area: OfflineArea) {
+        guard downloader == nil else { return }
+        downloadError = nil
         let d = TileDownloader(store: tileStore)
         downloader = d
-        downloadProgress = DownloadProgress(done: 0, failed: 0, total: count, bytes: 0)
+        downloadProgress = DownloadProgress(done: 0, failed: 0, total: area.tileCount, bytes: 0)
         Task {
             do {
-                _ = try await d.download(area) { p in
+                let done = try await d.download(area) { p in
                     Task { @MainActor in self.downloadProgress = p }
+                }
+                if !done.complete {
+                    downloadError = t("Some tiles could not be downloaded. Tap Retry to finish the area.",
+                                      "Noen fliser kunne ikke lastes ned. Trykk Prøv igjen for å fullføre området.")
                 }
             } catch DownloadError.cancelled {
             } catch {

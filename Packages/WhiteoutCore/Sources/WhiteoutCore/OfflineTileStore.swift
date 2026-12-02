@@ -88,8 +88,14 @@ public final class OfflineTileStore {
     }
 
     /// True when some saved area covers the coordinate.
+    /// True when some complete saved area covers the coordinate.
     public func isCovered(_ c: Coordinate) -> Bool {
-        areas().contains { TileMath.contains($0.bounds, c) }
+        areas().contains { $0.complete && TileMath.contains($0.bounds, c) }
+    }
+
+    /// Size of a saved tile in bytes, 0 if missing.
+    public func tileBytes(_ k: TileKey) -> Int {
+        ((try? fm.attributesOfItem(atPath: tileURL(k).path))?[.size] as? NSNumber)?.intValue ?? 0
     }
 
     /// Removes the area and only the tiles that no other area needs (R2.4).

@@ -49,6 +49,10 @@ struct OfflineAreasScreen: View {
                             Text("\(mb(a.bytes)) · " + (a.complete ? env.t("complete", "komplett")
                                                                    : env.t("incomplete", "ufullstendig")))
                                 .font(.caption).foregroundStyle(a.complete ? Color.secondary : Color.orange)
+                            if !a.complete && env.downloadProgress == nil {
+                                Button(env.t("Retry", "Prøv igjen")) { env.retry(a) }
+                                    .buttonStyle(.bordered).frame(minHeight: 44)
+                            }
                         }
                         .swipeActions {
                             Button(env.t("Delete", "Slett"), role: .destructive) { env.delete(a) }

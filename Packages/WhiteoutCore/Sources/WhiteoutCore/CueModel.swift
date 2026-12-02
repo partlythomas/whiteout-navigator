@@ -30,13 +30,16 @@ public struct Sample: Equatable, Sendable {
     public var course: Double?
     public var compassHeading: Double?
     public var compassAccuracy: Double?
+    /// When the GPS fix in `position` was measured. Compass updates re-send the same fix, so the
+    /// engine uses this to count distinct fixes. Nil means "a new fix at `time`".
+    public var fixTime: Date?
 
     public init(time: Date, position: Coordinate?, horizontalAccuracy: Double = 5,
                 speed: Double = 1.5, course: Double? = nil,
-                compassHeading: Double? = nil, compassAccuracy: Double? = nil) {
+                compassHeading: Double? = nil, compassAccuracy: Double? = nil, fixTime: Date? = nil) {
         self.time = time; self.position = position
         self.horizontalAccuracy = horizontalAccuracy; self.speed = speed
         self.course = course; self.compassHeading = compassHeading
-        self.compassAccuracy = compassAccuracy
+        self.compassAccuracy = compassAccuracy; self.fixTime = fixTime
     }
 }
