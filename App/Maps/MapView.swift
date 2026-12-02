@@ -28,8 +28,6 @@ final class PositionArrowView: MKAnnotationView {
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         image = Self.arrowImage()
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.9; layer.shadowRadius = 2; layer.shadowOffset = .zero
         canShowCallout = false
         isAccessibilityElement = true
         accessibilityLabel = "My position"
@@ -37,22 +35,18 @@ final class PositionArrowView: MKAnnotationView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Drawn by hand in fixed RGB so it can never render black or take a tint.
+    /// The navigation-screen arrow (SF Symbol "location.north.fill"), baked into a bitmap in
+    /// fixed yellow. Setting the symbol directly let the map view render it black on device.
     private static func arrowImage() -> UIImage {
-        let size = CGSize(width: 40, height: 40)
-        let img = UIGraphicsImageRenderer(size: size).image { _ in
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: 20, y: 3))
-            path.addLine(to: CGPoint(x: 35, y: 36))
-            path.addLine(to: CGPoint(x: 20, y: 28))
-            path.addLine(to: CGPoint(x: 5, y: 36))
-            path.close()
-            path.lineJoinStyle = .round
-            UIColor(red: 1.0, green: 0.84, blue: 0.0, alpha: 1).setFill()
-            path.fill()
-            UIColor.black.setStroke()
-            path.lineWidth = 2.5
-            path.stroke()
+        let cfg = UIImage.SymbolConfiguration(pointSize: 34, weight: .bold)
+        guard let symbol = UIImage(systemName: "location.north.fill", withConfiguration: cfg) else {
+            return UIImage()
+        }
+        let yellow = UIColor(red: 1.0, green: 0.84, blue: 0.0, alpha: 1)
+        let img = UIGraphicsImageRenderer(size: symbol.size).image { ctx in
+            symbol.draw(at: .zero)                         // shape as alpha mask
+            yellow.setFill()
+            ctx.fill(CGRect(origin: .zero, size: symbol.size), blendMode: .sourceIn)
         }
         return img.withRenderingMode(.alwaysOriginal)
     }
