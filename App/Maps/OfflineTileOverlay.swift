@@ -5,8 +5,9 @@ import WhiteoutCore
 
 /// OpenTopoMap everywhere, Apple's map never (R1.4, R2.3, R2.6).
 /// Order: downloaded areas → tiles seen before (cache) → network, saved to the cache.
-/// Offline with no tile at this zoom, a coarser saved tile is enlarged. With nothing at all,
-/// the tile fails (blank, retried later when online).
+/// With no tile at this zoom, the closest coarser saved tile is enlarged (blurry, never blank
+/// while one exists). Past OpenTopoMap's last zoom the last server zoom is enlarged.
+/// With nothing at all, the tile fails (blank, retried later when online).
 final class OfflineTileOverlay: MKTileOverlay {
     typealias Fetch = @Sendable (URL) async throws -> Data
 
@@ -14,8 +15,13 @@ final class OfflineTileOverlay: MKTileOverlay {
     private let cache: OfflineTileStore
     private let fetch: Fetch
 
-    /// How many zoom levels up to look for a coarser tile to enlarge.
-    static let overzoomLevels = 4
+    /// How many zoom levels up to look for a coarser tile to enlarge. 8 levels leaves a 1 px
+    /// crop of a 256 px tile, the most that can still be cut out.
+    static let overzoomLevels = 8
+
+    /// Deepest zoom the map draws. Past `TileMath.maxOnlineZoom` the server has no tiles,
+    /// so those zooms are always enlarged from coarser ones.
+    static let maxDisplayZoom = TileMath.maxOnlineZoom + 5
 
     /// Shared network session: few connections, a clear User-Agent (OpenTopoMap asks for light use).
     static let session: URLSession = {
@@ -41,7 +47,7 @@ final class OfflineTileOverlay: MKTileOverlay {
         super.init(urlTemplate: nil)
         canReplaceMapContent = true           // topo only: Apple's map never shows underneath
         minimumZ = 3
-        maximumZ = TileMath.maxOnlineZoom
+        maximumZ = Self.maxDisplayZoom      // deeper than the server: enlarged, never empty
         tileSize = CGSize(width: 256, height: 256)
     }
 
@@ -61,13 +67,14 @@ final class OfflineTileOverlay: MKTileOverlay {
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
         let k = TileKey(z: path.z, x: path.x, y: path.y)
         if let d = areas.readTile(k) ?? cache.readTile(k) { result(d, nil); return }
+        if path.z > TileMath.maxOnlineZoom { loadBeyondServerZoom(path, result: result); return }
         // No network at all: answer from disk at once instead of waiting for a timeout.
         if !Self.reachability.isOnline {
             if let d = localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
             else { result(nil, URLError(.notConnectedToInternet)) }
             return
         }
-        let url = URL(string: "https://\(["a", "b", "c"][(path.x + path.y) % 3]).tile.opentopomap.org/\(path.z)/\(path.x)/\(path.y).png")!
+        let url = Self.tileURL(k)
         Task { [cache, fetch] in
             do {
                 let d = try await fetch(url)
@@ -81,6 +88,35 @@ final class OfflineTileOverlay: MKTileOverlay {
                 else { result(nil, error) }
             }
         }
+    }
+
+    /// Zooms the server does not have: enlarge a saved tile, else fetch the tile at the server's
+    /// last zoom that covers this one, keep it in the cache and enlarge it.
+    private func loadBeyondServerZoom(_ path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
+        if let d = localTile(z: path.z, x: path.x, y: path.y) { result(d, nil); return }
+        let up = path.z - TileMath.maxOnlineZoom
+        let parent = TileKey(z: TileMath.maxOnlineZoom, x: path.x >> up, y: path.y >> up)
+        guard Self.reachability.isOnline, up <= Self.overzoomLevels else {
+            result(nil, URLError(.notConnectedToInternet)); return
+        }
+        let url = Self.tileURL(parent)
+        Task { [cache, fetch] in
+            do {
+                let d = try await fetch(url)
+                guard OfflineTileStore.isImage(d) else { throw URLError(.cannotDecodeContentData) }
+                try? cache.writeTile(d, for: parent)
+                guard let crop = Self.enlarge(d, levels: up, x: path.x, y: path.y) else {
+                    throw URLError(.cannotDecodeContentData)
+                }
+                result(crop, nil)
+            } catch {
+                result(nil, error)
+            }
+        }
+    }
+
+    static func tileURL(_ k: TileKey) -> URL {
+        URL(string: "https://\(["a", "b", "c"][(k.x + k.y) % 3]).tile.opentopomap.org/\(k.z)/\(k.x)/\(k.y).png")!
     }
 
     /// Browse-cache limits: a normal viewer cache, bounded and expiring (design section 9).

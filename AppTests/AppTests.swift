@@ -35,7 +35,7 @@ final class OfflineOverlayTests: XCTestCase {
     func testSettings() {
         let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
         XCTAssertTrue(o.canReplaceMapContent, "Apple's map must never show under the topo map")
-        XCTAssertEqual(o.maximumZ, 17)
+        XCTAssertEqual(o.maximumZ, 22, "zooms past OpenTopoMap's last one are drawn enlarged, not left to Apple's map")
     }
 
     func testDownloadedAreaWinsWithoutNetwork() throws {
@@ -70,6 +70,35 @@ final class OfflineOverlayTests: XCTestCase {
         try areas.writeTile(png(), for: TileKey(z: 15, x: 10, y: 20))
         let o = OfflineTileOverlay(areas: areas, cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
         let (d, e) = load(o, z: 17, x: 41, y: 82)        // inside z15 (10, 20)
+        XCTAssertNil(e)
+        let img = try XCTUnwrap(d.flatMap(UIImage.init(data:)))
+        XCTAssertEqual(img.size.width * img.scale, 256)
+    }
+
+    // #18: past the server's last zoom (17) the z17 tile is fetched once, cached and enlarged.
+    func testZoomBeyondTheServerEnlargesItsLastZoom() throws {
+        let cache = store()
+        let tile = png()
+        final class Asked: @unchecked Sendable { var urls: [String] = [] }
+        let asked = Asked()
+        let o = OfflineTileOverlay(areas: store(), cache: cache, fetch: { url in
+            asked.urls.append(url.absoluteString); return tile
+        })
+        let (d, e) = load(o, z: 19, x: 400, y: 800)      // inside z17 (100, 200)
+        XCTAssertNil(e)
+        XCTAssertEqual(asked.urls.count, 1)
+        XCTAssertTrue(asked.urls.first?.contains("tile.opentopomap.org/17/100/200.png") == true, "\(asked.urls)")
+        let img = try XCTUnwrap(d.flatMap(UIImage.init(data:)))
+        XCTAssertEqual(img.size.width * img.scale, 256)
+        XCTAssertNotNil(cache.readTile(TileKey(z: 17, x: 100, y: 200)))
+    }
+
+    // #18: the closest zoomed-out tile is used even many levels up (downloads stop at z15).
+    func testOfflineFindsAZoomedOutTileManyLevelsUp() throws {
+        let areas = store()
+        try areas.writeTile(png(), for: TileKey(z: 10, x: 3, y: 5))
+        let o = OfflineTileOverlay(areas: areas, cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
+        let (d, e) = load(o, z: 16, x: 3 * 64 + 7, y: 5 * 64 + 9)   // 6 levels below z10 (3, 5)
         XCTAssertNil(e)
         let img = try XCTUnwrap(d.flatMap(UIImage.init(data:)))
         XCTAssertEqual(img.size.width * img.scale, 256)
