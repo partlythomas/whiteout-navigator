@@ -15,8 +15,11 @@ struct MapView: UIViewRepresentable {
     let areasVersion: Int
     let target: Coordinate?
     let canShowUser: Bool
+    /// Follow mode set by the locate button; MapKit drops it to `.none` when the user pans.
+    let trackingMode: MKUserTrackingMode
     var onLongPress: (Coordinate) -> Void
     var onRegionChange: (GeoBounds) -> Void
+    var onTrackingChange: (MKUserTrackingMode) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -35,6 +38,9 @@ struct MapView: UIViewRepresentable {
     func updateUIView(_ m: MKMapView, context: Context) {
         context.coordinator.parent = self
         m.showsUserLocation = canShowUser
+        if canShowUser, m.userTrackingMode != trackingMode {
+            m.setUserTrackingMode(trackingMode, animated: true)
+        }
 
         let existing = m.overlays.compactMap { $0 as? OfflineTileOverlay }
         if hasAreas && existing.isEmpty {
@@ -81,6 +87,10 @@ struct MapView: UIViewRepresentable {
             v.markerTintColor = .systemRed
             v.glyphImage = UIImage(systemName: "flag.fill")
             return v
+        }
+
+        func mapView(_ m: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+            DispatchQueue.main.async { self.parent.onTrackingChange(mode) }
         }
 
         func mapView(_ m: MKMapView, didUpdate u: MKUserLocation) {

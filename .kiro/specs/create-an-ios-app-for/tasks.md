@@ -52,6 +52,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 
 - [x] 29. Build `MapView` (`UIViewRepresentable` over `MKMapView`) with the offline overlay, user location, long-press to place or move the Target, Target annotation and a line to the current position, and attribution label. (§9, §10; R1.1–R1.4)
 - [x] 30. Build `MapScreen`: bottom panel with distance and bearing to the Target, "Start Guidance", "Clear Target", links to Offline maps and Settings; banner when no area is downloaded; warning for a Target outside downloaded areas while offline; persist and restore the Target. (§10; R1.2, R1.3, R1.5, R1.6, R2.5)
+- [x] 30a. Add the locate button (follow, follow with heading, off) and ask When In Use on its first tap. (§8, §10; R1.7, R10.2)
 - [x] 31. Build `OfflineAreasScreen`: "Download this view" with size estimate and 20 000-tile limit message, progress with cancel, list of areas with size and delete. (§9, §10; R2.1, R2.2, R2.4)
 - [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, battery, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
 - [x] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)

@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 import WhiteoutCore
 
 struct MapScreen: View {
@@ -6,6 +7,7 @@ struct MapScreen: View {
     @State private var bounds = GeoBounds(south: 60, west: 7, north: 63, east: 10)
     @State private var showAreas = false
     @State private var showSettings = false
+    @State private var tracking: MKUserTrackingMode = .none
 
     var body: some View {
         NavigationStack {
@@ -15,9 +17,19 @@ struct MapScreen: View {
                         areasVersion: env.areasVersion,
                         target: env.target,
                         canShowUser: env.location.isAuthorized,
+                        trackingMode: tracking,
                         onLongPress: { env.target = $0 },
-                        onRegionChange: { bounds = $0 })
+                        onRegionChange: { bounds = $0 },
+                        onTrackingChange: { tracking = $0 })
                     .ignoresSafeArea()
+                VStack {
+                    HStack {
+                        Spacer()
+                        locateButton
+                    }
+                    Spacer()
+                }
+                .padding(.top, 8).padding(.trailing, 12)
                 VStack(spacing: 8) {
                     if env.areas.isEmpty {
                         Text("Download an area for contour maps")
@@ -50,6 +62,25 @@ struct MapScreen: View {
             }
             .sheet(isPresented: $env.showPermissionDenied) { PermissionDeniedView() }
         }
+    }
+
+    /// Tap: follow my position. Tap again: also turn the map with my heading. Tap again: stop.
+    private var locateButton: some View {
+        Button {
+            guard env.location.requestForLocate() else { env.showPermissionDenied = true; return }
+            switch tracking {
+            case .none: tracking = .follow
+            case .follow: tracking = .followWithHeading
+            default: tracking = .none
+            }
+        } label: {
+            Image(systemName: tracking == .followWithHeading ? "location.north.line.fill"
+                              : tracking == .follow ? "location.fill" : "location")
+                .font(.title2)
+                .frame(width: 60, height: 60)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .accessibilityLabel(tracking == .none ? "Go to my position" : "Change follow mode")
     }
 
     private var panel: some View {

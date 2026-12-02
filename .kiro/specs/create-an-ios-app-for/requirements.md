@@ -30,6 +30,7 @@ Acceptance criteria:
 4. THE app SHALL show contour lines and elevation labels at map zoom levels suitable for terrain reading.
 5. WHEN the user taps "Clear Target", THE app SHALL remove the Target and stop all Cues.
 6. THE app SHALL keep the Target after the app is closed and reopened.
+7. WHEN the user taps the locate button, THE app SHALL centre the map on the current position and follow it; a second tap SHALL also turn the map with the skier's heading, and a third tap SHALL stop following. Panning the map SHALL stop following.
 
 ### R2. Offline topographic maps
 
@@ -126,7 +127,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. THE app SHALL NOT send location data, Targets or settings to any server.
-2. THE app SHALL request "When In Use" and then "Always" location permission only when the user starts guidance for the first time, with a plain explanation of why background location is needed.
+2. THE app SHALL request location permission only after a user action: "When In Use" on the first tap of the locate button or the first guidance start, whichever comes first, and "Always" only when the user starts guidance, each with a plain explanation of why the position is needed.
 3. WHEN location permission is denied, THE app SHALL show a screen explaining that guidance cannot work and how to enable it in Settings.
 
 ## Out of Scope (first version)

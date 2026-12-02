@@ -35,6 +35,20 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.startUpdatingLocation()
     }
 
+    /// Locate button: asks When In Use only if never asked (R10.2). Returns false when denied.
+    func requestForLocate() -> Bool {
+        switch status {
+        case .notDetermined:
+            manager.requestWhenInUseAuthorization()   // passive updates start on the auth callback
+            return true
+        case .authorizedWhenInUse, .authorizedAlways:
+            startPassiveIfAllowed()
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Asks When In Use, then Always (R10.2). Returns false when denied (R10.3).
     func ensureAuthorized() async -> Bool {
         if status == .notDetermined {
@@ -96,7 +110,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     // MARK: CLLocationManagerDelegate
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
-        DispatchQueue.main.async { self.status = m.authorizationStatus }
+        DispatchQueue.main.async {
+            self.status = m.authorizationStatus
+            self.startPassiveIfAllowed()
+        }
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
