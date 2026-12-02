@@ -95,9 +95,7 @@ final class GuidanceController: ObservableObject {
         headset.stop()
         isActive = false
         speech.stop()
-        if announce, let spec = ToneSynth.spec(for: .guidanceStopped) {
-            audio.play(spec, volume: settings.cueVolume)
-        }
+        if announce { play(.guidanceStopped) }
         Task { [audio] in
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if !self.isActive { audio.deactivateSession() }
@@ -150,21 +148,25 @@ final class GuidanceController: ObservableObject {
         if let cue = scheduler.next(at: Date(), speechPlaying: speech.isSpeaking) { play(cue) }
     }
 
-    /// Plays one cue now. Also used by the Test sounds screen.
-    func play(_ cue: Cue, preview: Bool = false) {
+    /// Plays one cue now, as speech or tone per the cue style. Also used by the Test sounds screen.
+    /// `error` overrides the live course error (Test sounds uses example values).
+    func play(_ cue: Cue, error: Double? = nil) {
         let lang = settings.speechLanguage
-        switch cue {
-        case .speak(let text):
-            speech.say(text, language: lang)
-        case .turn(let side, _) where settings.cueStyle == .speech && !preview:
-            let deg = Int(((display.error.map(abs) ?? 0) / 5).rounded() * 5)
-            speech.say("\(side == .left ? "Left" : "Right") \(deg)", language: lang)
-        default:
-            if let spec = ToneSynth.spec(for: cue, mono: audio.isMonoRoute) {
-                audio.play(spec, volume: settings.cueVolume)
+        if case .speak(let text) = cue { speech.say(text, language: lang); return }
+        if settings.cueStyle == .speech, let text = SpeechText.text(for: cue, error: error ?? display.error) {
+            if case .turn = cue, error == nil {
+                guard Date().timeIntervalSince(lastSpokenTurn) >= SpeechText.minTurnGapSeconds else { return }
+                lastSpokenTurn = Date()
             }
+            speech.say(text, language: lang)
+            return
+        }
+        if let spec = ToneSynth.spec(for: cue, mono: audio.isMonoRoute) {
+            audio.play(spec, volume: settings.cueVolume)
         }
     }
+
+    private var lastSpokenTurn = Date.distantPast
 
     func updateSettings(_ s: GuidanceSettings) { settings = s.clamped() }
 

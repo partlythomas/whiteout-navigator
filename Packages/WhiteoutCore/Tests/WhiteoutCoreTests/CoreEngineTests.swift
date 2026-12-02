@@ -267,3 +267,20 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(back == s)
     }
 }
+
+// Covers: R8.3
+@Suite struct SpeechTextTests {
+    @Test func turnsIncludeRoundedDegrees() {
+        #expect(SpeechText.text(for: .turn(.left, .small), error: -22) == "Left 20")
+        #expect(SpeechText.text(for: .turn(.right, .large), error: 78) == "Right 80")
+        #expect(SpeechText.text(for: .turn(.left, .small), error: nil) == "Left")
+    }
+    @Test func everyCueExceptTickAndArrivalIsSpoken() {
+        let spoken: [Cue] = [.turnAround, .backOnCourse, .standingStill, .directionUnreliable,
+                             .signalLost, .signalRestored, .lowAccuracy, .guidanceStarted, .guidanceStopped]
+        for c in spoken { #expect(SpeechText.text(for: c, error: nil) != nil) }
+        #expect(SpeechText.text(for: .onCourseTick, error: nil) == nil)
+        #expect(SpeechText.text(for: .arrived, error: nil) == nil)
+        #expect(SpeechText.text(for: .speak("x"), error: nil) == "x")
+    }
+}

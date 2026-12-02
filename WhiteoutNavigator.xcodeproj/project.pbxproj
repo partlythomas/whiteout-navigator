@@ -16,6 +16,7 @@
 		4BD9AA8EF57258E675BF2568 /* TileMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59274D318BDC89A0902A6D0F /* TileMath.swift */; };
 		4D262C7964900D2CC70C35AB /* WhiteoutNavigatorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D77C57F3005A34C0D7F335B /* WhiteoutNavigatorApp.swift */; };
 		56B0D1A125D763DACAC5D1E9 /* AppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 580267729186D16922CDE1CE /* AppTests.swift */; };
+		57A806CA9F806B46575731D2 /* SpeechText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D977EBC27F7672DC46737E8E /* SpeechText.swift */; };
 		5810086CD70165DDC13CA0F1 /* AudioCueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 450B137D9C18DF071DCA9B14 /* AudioCueEngine.swift */; };
 		69D860F5E6196F72548504DE /* GuidanceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722E1606360B8B8FDB7718F4 /* GuidanceEngine.swift */; };
 		8353E5880B7CBCEDEF6E840C /* SampleReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAEABEDE45FD73A066C4C9E /* SampleReplay.swift */; };
@@ -109,6 +110,7 @@
 		CD73CB9C83F8D161329BE02F /* WhiteoutCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = WhiteoutCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2E7B1A0D304CAA6CA7EBFEE /* TestSoundsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSoundsScreen.swift; sourceTree = "<group>"; };
 		D83A46E4B4BC7606344B955E /* GuidanceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceController.swift; sourceTree = "<group>"; };
+		D977EBC27F7672DC46737E8E /* SpeechText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechText.swift; sourceTree = "<group>"; };
 		D9789BFA58F1322759197F7C /* TileDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileDownloader.swift; sourceTree = "<group>"; };
 		F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSynth.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -153,6 +155,7 @@
 				AB5B85A988CB56ECC2E2F1B4 /* Persistence.swift */,
 				5FAEABEDE45FD73A066C4C9E /* SampleReplay.swift */,
 				1309E428067B8698ED446E29 /* Settings.swift */,
+				D977EBC27F7672DC46737E8E /* SpeechText.swift */,
 				D9789BFA58F1322759197F7C /* TileDownloader.swift */,
 				59274D318BDC89A0902A6D0F /* TileMath.swift */,
 				F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */,
@@ -399,6 +402,7 @@
 				A39D9CF181426889762F1C01 /* Persistence.swift in Sources */,
 				8353E5880B7CBCEDEF6E840C /* SampleReplay.swift in Sources */,
 				1F56675580F01F876FC5286C /* Settings.swift in Sources */,
+				57A806CA9F806B46575731D2 /* SpeechText.swift in Sources */,
 				9D25FD81BFB5CD911068055F /* TileDownloader.swift in Sources */,
 				4BD9AA8EF57258E675BF2568 /* TileMath.swift in Sources */,
 				FB45D93BFD722561D47B95E1 /* ToneSynth.swift in Sources */,

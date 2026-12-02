@@ -22,10 +22,17 @@ struct TestSoundsScreen: View {
             Button(item.0) {
                 env.controller.updateSettings(env.settings)
                 env.controller.audio.activateSession()
-                env.controller.play(item.1, preview: true)
+                env.controller.play(item.1, error: Self.exampleError(item.1))
             }
             .frame(minHeight: 44)
         }
         .navigationTitle("Test sounds")
+    }
+
+    /// Example course errors so spoken turn cues include degrees.
+    static func exampleError(_ cue: Cue) -> Double? {
+        guard case .turn(let side, let u) = cue else { return nil }
+        let deg: Double = u == .small ? 20 : (u == .medium ? 45 : 80)
+        return side == .left ? -deg : deg
     }
 }
