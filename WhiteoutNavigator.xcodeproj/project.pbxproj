@@ -22,6 +22,7 @@
 		5810086CD70165DDC13CA0F1 /* AudioCueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 450B137D9C18DF071DCA9B14 /* AudioCueEngine.swift */; };
 		69D860F5E6196F72548504DE /* GuidanceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722E1606360B8B8FDB7718F4 /* GuidanceEngine.swift */; };
 		7B2359337E561972CEAF129B /* Ports.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55549AA83CCAEDA4817BBCED /* Ports.swift */; };
+		7F7DD15CEA66D48DE03815C3 /* ReadmeScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA8C1C01C1BEDCCA83495894 /* ReadmeScreenshots.swift */; };
 		8353E5880B7CBCEDEF6E840C /* SampleReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAEABEDE45FD73A066C4C9E /* SampleReplay.swift */; };
 		84FCBDF9E16A4860705165A1 /* OfflineTileOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8C5245540E1B70B1A70501 /* OfflineTileOverlay.swift */; };
 		8E56CBAE472B22DECF6C498F /* GuidanceScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2401C4095550DBB350471A16 /* GuidanceScreen.swift */; };
@@ -122,6 +123,7 @@
 		878982468C1A0EBE5F58DB0C /* GuidanceControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceControllerTests.swift; sourceTree = "<group>"; };
 		8D77C57F3005A34C0D7F335B /* WhiteoutNavigatorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteoutNavigatorApp.swift; sourceTree = "<group>"; };
 		9BA4F2A8E9B5FC1008CE4A05 /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		AA8C1C01C1BEDCCA83495894 /* ReadmeScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadmeScreenshots.swift; sourceTree = "<group>"; };
 		AB5B85A988CB56ECC2E2F1B4 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
 		AD64BA547AE16B4132D339DC /* SafetyNoticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyNoticeView.swift; sourceTree = "<group>"; };
 		C86799FF2EB2D106089BFA66 /* CueModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueModel.swift; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 		C0610013554633AE0459624E /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				AA8C1C01C1BEDCCA83495894 /* ReadmeScreenshots.swift */,
 				7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */,
 			);
 			path = UITests;
@@ -502,6 +505,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7F7DD15CEA66D48DE03815C3 /* ReadmeScreenshots.swift in Sources */,
 				AC4381B8EAE7D2EC2058BD87 /* WhiteoutNavigatorUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
