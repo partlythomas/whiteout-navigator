@@ -10,7 +10,7 @@ final class GuidanceController: ObservableObject {
         var bearing: Double?
         var error: Double?
         var accuracy: Double?
-        var status = ""
+        var noFix = false
     }
 
     @Published private(set) var isActive = false
@@ -107,10 +107,10 @@ final class GuidanceController: ObservableObject {
 
     func sayDirection() {
         guard let t = target, let s = lastSample else {
-            speech.say(SpeechText.noPosition, language: settings.speechLanguage); return
+            speech.say(SpeechText.noPosition(language), language: language); return
         }
-        if case .speak(let text) = engine.describe(s, target: t) {
-            speech.say(text, language: settings.speechLanguage)
+        if case .speak(let text) = engine.describe(s, target: t, language: language) {
+            speech.say(text, language: language)
         }
     }
 
@@ -127,9 +127,9 @@ final class GuidanceController: ObservableObject {
             if let h = GuidanceEngine.heading(for: s) {
                 d.error = Geo.courseError(heading: h, bearing: d.bearing!)
             } else { d.error = nil }
-            d.status = ""
+            d.noFix = false
         } else {
-            d.status = "No GPS signal"
+            d.noFix = true
         }
         display = d
 
@@ -151,7 +151,6 @@ final class GuidanceController: ObservableObject {
         if let cue = scheduler.next(at: Date(), speechPlaying: speech.isSpeaking) { play(cue) }
     }
 
-    /// Plays one cue now, as speech or tone per the cue style. Also used by the Test sounds screen.
     /// Always the tone, whatever the cue style (Test sounds).
     func playTone(_ cue: Cue) {
         if let spec = ToneSynth.spec(for: cue, mono: audio.isMonoRoute) {
@@ -159,22 +158,25 @@ final class GuidanceController: ObservableObject {
         }
     }
 
+    /// Plays one cue now, as speech or tone per the cue style.
     /// `error` overrides the live course error (Test sounds uses example values).
     func play(_ cue: Cue, error: Double? = nil) {
-        let lang = settings.speechLanguage
-        if case .speak(let text) = cue { speech.say(text, language: lang); return }
-        if settings.cueStyle == .speech, let text = SpeechText.text(for: cue, error: error ?? display.error) {
+        if let text = SpeechText.spoken(cue, style: settings.cueStyle,
+                                        error: error ?? display.error, language: language) {
             if case .turn = cue, error == nil {
                 guard Date().timeIntervalSince(lastSpokenTurn) >= SpeechText.minTurnGapSeconds else { return }
                 lastSpokenTurn = Date()
             }
-            speech.say(text, language: lang)
+            speech.say(text, language: language)
             return
         }
         if let spec = ToneSynth.spec(for: cue, mono: audio.isMonoRoute) {
             audio.play(spec, volume: settings.cueVolume)
         }
     }
+
+    /// Language for speech, resolved from the setting (R11).
+    var language: Language { settings.language.resolved() }
 
     private var lastSpokenTurn = Date.distantPast
 

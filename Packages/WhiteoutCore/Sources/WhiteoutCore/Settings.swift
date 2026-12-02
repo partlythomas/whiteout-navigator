@@ -11,7 +11,8 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     public var distanceAnnounceMetres: Int? = 200  // nil, 100, 200 or 500
     public var cueStyle: CueStyle = .tones
     public var cueVolume: Double = 0.8             // 0...1
-    public var speechLanguage: String? = nil       // nil = system language
+    /// Language for screens and speech (R11). `.system` follows the phone.
+    public var language: LanguageChoice = .system
     /// Periodic signal while standing still (R5.5). Off by default.
     public var stillSignalEnabled = false
     public var stillSignalSeconds = 15             // one of stillIntervalChoices
@@ -33,9 +34,10 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
     }
 
     // Missing keys (settings saved by an older version) fall back to defaults.
+    // `speechLanguage` is the old key (nil = system, "en-US" = English); it is read but not written.
     private enum CodingKeys: String, CodingKey {
         case deadBandDegrees, arrivalRadiusMetres, distanceAnnounceMetres, cueStyle, cueVolume,
-             speechLanguage, stillSignalEnabled, stillSignalSeconds
+             language, speechLanguage, stillSignalEnabled, stillSignalSeconds
     }
 
     public init(from decoder: Decoder) throws {
@@ -47,7 +49,13 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
             ? try c.decodeIfPresent(Int.self, forKey: .distanceAnnounceMetres) : d.distanceAnnounceMetres
         cueStyle = try c.decodeIfPresent(CueStyle.self, forKey: .cueStyle) ?? d.cueStyle
         cueVolume = try c.decodeIfPresent(Double.self, forKey: .cueVolume) ?? d.cueVolume
-        speechLanguage = try c.decodeIfPresent(String.self, forKey: .speechLanguage)
+        if let l = try c.decodeIfPresent(LanguageChoice.self, forKey: .language) {
+            language = l
+        } else {
+            let old = try c.decodeIfPresent(String.self, forKey: .speechLanguage)
+            language = old?.lowercased().hasPrefix("en") == true ? .english
+                : old?.lowercased().hasPrefix("nb") == true ? .norwegian : .system
+        }
         stillSignalEnabled = try c.decodeIfPresent(Bool.self, forKey: .stillSignalEnabled) ?? d.stillSignalEnabled
         stillSignalSeconds = try c.decodeIfPresent(Int.self, forKey: .stillSignalSeconds) ?? d.stillSignalSeconds
     }
@@ -59,7 +67,7 @@ public struct GuidanceSettings: Codable, Equatable, Sendable {
         try c.encode(distanceAnnounceMetres, forKey: .distanceAnnounceMetres)
         try c.encode(cueStyle, forKey: .cueStyle)
         try c.encode(cueVolume, forKey: .cueVolume)
-        try c.encodeIfPresent(speechLanguage, forKey: .speechLanguage)
+        try c.encode(language, forKey: .language)
         try c.encode(stillSignalEnabled, forKey: .stillSignalEnabled)
         try c.encode(stillSignalSeconds, forKey: .stillSignalSeconds)
     }

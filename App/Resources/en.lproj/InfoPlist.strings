@@ -1,0 +1,4 @@
+/* Location permission prompts, English. */
+"CFBundleDisplayName" = "Whiteout Navigator";
+"NSLocationWhenInUseUsageDescription" = "Whiteout Navigator uses your position to tell you which way to turn toward your target.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Guidance must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.";

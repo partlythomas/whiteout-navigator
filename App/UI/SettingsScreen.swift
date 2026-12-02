@@ -12,69 +12,86 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
-            Section("Course") {
+            Section(env.t("Language", "Språk")) {
+                Picker(env.t("Language", "Språk"), selection: $env.settings.language) {
+                    Text(env.t("System", "System")).tag(LanguageChoice.system)
+                    Text("English").tag(LanguageChoice.english)
+                    Text("Norsk").tag(LanguageChoice.norwegian)
+                }
+            }
+            Section(env.t("Course", "Kurs")) {
                 Stepper(value: $env.settings.deadBandDegrees, in: 5...30, step: 1) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Dead band: ±\(Int(env.settings.deadBandDegrees))°")
-                        Text("How far off course you can go before the app tells you to turn.")
+                        Text(env.t("Dead band", "Dødsone") + ": ±\(Int(env.settings.deadBandDegrees))°")
+                        Text(env.t("How far off course you can go before the app tells you to turn.",
+                                   "Hvor langt du kan komme ut av kurs før appen sier at du skal svinge."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Stepper("Arrival radius: \(Int(env.settings.arrivalRadiusMetres)) m",
+                Stepper(env.t("Arrival radius", "Ankomstradius") + ": \(Int(env.settings.arrivalRadiusMetres)) m",
                         value: $env.settings.arrivalRadiusMetres, in: 10...100, step: 5)
-                Picker("Say distance every", selection: announce) {
-                    Text("Off").tag(0); Text("100 m").tag(100); Text("200 m").tag(200); Text("500 m").tag(500)
+                Picker(env.t("Say distance every", "Si avstand hver"), selection: announce) {
+                    Text(env.t("Off", "Av")).tag(0)
+                    Text("100 m").tag(100); Text("200 m").tag(200); Text("500 m").tag(500)
                 }
             }
             Section {
-                Toggle("Signal when standing still", isOn: $env.settings.stillSignalEnabled)
+                Toggle(env.t("Signal when standing still", "Signal når du står stille"),
+                       isOn: $env.settings.stillSignalEnabled)
                 if env.settings.stillSignalEnabled {
-                    Picker("Every", selection: $env.settings.stillSignalSeconds) {
+                    Picker(env.t("Every", "Hvert"), selection: $env.settings.stillSignalSeconds) {
                         ForEach(GuidanceSettings.stillIntervalChoices, id: \.self) { Text("\($0) s").tag($0) }
                     }
                 }
             } header: {
-                Text("Standing still")
+                Text(env.t("Standing still", "Stå stille"))
             } footer: {
-                Text("Plays two soft low notes while you stand still, so you know guidance is still running.")
+                Text(env.t("Plays two soft low notes while you stand still, so you know guidance is still running.",
+                           "Spiller to dempede, dype toner mens du står stille, så du vet at veiledningen fortsatt går."))
             }
-            Section("Sound") {
-                Picker("Cue style", selection: $env.settings.cueStyle) {
-                    Text("Tones").tag(CueStyle.tones); Text("Speech").tag(CueStyle.speech)
+            Section(env.t("Sound", "Lyd")) {
+                Picker(env.t("Cue style", "Signaltype"), selection: $env.settings.cueStyle) {
+                    Text(env.t("Tones", "Toner")).tag(CueStyle.tones)
+                    Text(env.t("Speech", "Tale")).tag(CueStyle.speech)
                 }
                 VStack(alignment: .leading) {
-                    Text("Volume")
+                    Text(env.t("Volume", "Volum"))
                     Slider(value: $env.settings.cueVolume, in: 0...1)
                 }
-                Picker("Speech language", selection: $env.settings.speechLanguage) {
-                    Text("System").tag(String?.none)
-                    Text("English").tag(String?.some("en-US"))
-                }
-                NavigationLink("Test sounds") { TestSoundsScreen() }
+                NavigationLink(env.t("Test sounds", "Test lyder")) { TestSoundsScreen() }
             }
             Section {
-                NavigationLink("About and map credits") { AboutView() }
+                NavigationLink(env.t("About and map credits", "Om appen og kartkilder")) { AboutView() }
                 #if DEBUG
-                Button("Simulate guidance (needs a target)") { env.startSimulation(); dismiss() }
-                    .disabled(env.target == nil)
+                Button(env.t("Simulate guidance (needs a target)", "Simuler veiledning (krever et mål)")) {
+                    env.startSimulation(); dismiss()
+                }
+                .disabled(env.target == nil)
                 #endif
             }
         }
-        .navigationTitle("Settings")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        .navigationTitle(env.t("Settings", "Innstillinger"))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { Button(env.t("Done", "Ferdig")) { dismiss() } }
+        }
     }
 }
 
 struct AboutView: View {
+    @EnvironmentObject var env: AppEnvironment
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Whiteout Navigator").font(.title2).bold()
-                Text("A navigation aid. It does not replace a map, compass, training or avalanche safety equipment.")
-                Text("Map data © OpenStreetMap contributors, SRTM. Map style © OpenTopoMap (CC-BY-SA).")
-                Text("Location data stays on your phone. The only network use is downloading map tiles.")
+                Text(env.t("A navigation aid. It does not replace a map, compass, training or avalanche safety equipment.",
+                           "Et navigasjonshjelpemiddel. Det erstatter ikke kart, kompass, opplæring eller skredutstyr."))
+                Text(env.t("Map data © OpenStreetMap contributors, SRTM. Map style © OpenTopoMap (CC-BY-SA).",
+                           "Kartdata © OpenStreetMap-bidragsytere, SRTM. Kartstil © OpenTopoMap (CC-BY-SA)."))
+                Text(env.t("Location data stays on your phone. The only network use is downloading map tiles.",
+                           "Posisjonsdata blir på telefonen. Appen bruker bare nettet til å laste ned kartfliser."))
             }.padding()
         }
-        .navigationTitle("About")
+        .navigationTitle(env.t("About", "Om"))
     }
 }

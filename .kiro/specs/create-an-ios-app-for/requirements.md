@@ -108,7 +108,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. THE app SHALL play audio through the active output (wired/Bluetooth headphones or speaker) and SHALL mix with other audio (for example music) by lowering other audio while a Cue plays.
-2. THE app SHALL provide settings for: Dead band (5°–30°), Cue volume, Cue style (tones or speech), and speech language (English and the system language when available).
+2. THE app SHALL provide settings for: Dead band (5°–30°), Cue volume, Cue style (tones or speech), and Language (see R11).
 3. WHEN the user selects "Cue style: speech", THE app SHALL speak every Cue instead of its tone (for example "Left 30", "Turn around", "On course", "GPS signal lost"), except the quiet on-course tick and the arrival tone, which stay tones. Spoken turn Cues SHALL be at least 3 s apart. The "Test sounds" screen SHALL follow the selected style.
 4. THE app SHALL provide a "Test sounds" screen with two lists: every tone, and every spoken phrase (turns at three sizes each way, status phrases, a distance call, "Target reached", and every "Say direction" answer), each playable on demand.
 5. THE app SHALL remember all settings between launches.
@@ -130,6 +130,19 @@ Acceptance criteria:
 1. THE app SHALL NOT send location data, Targets or settings to any server.
 2. THE app SHALL request location permission only after a user action: "When In Use" on the first tap of the locate button or the first guidance start, whichever comes first, and "Always" only when the user starts guidance, each with a plain explanation of why the position is needed.
 3. WHEN location permission is denied, THE app SHALL show a screen explaining that guidance cannot work and how to enable it in Settings.
+
+### R11. Language
+
+**User story:** As a Norwegian skier, I want the app in Norwegian, so that I understand every word and sound quickly.
+
+Acceptance criteria:
+1. THE app SHALL offer a Language setting with the choices System (default), English and Norsk.
+2. WHERE the Language is System, THE app SHALL use Norwegian (bokmål) when the phone's first preferred language is Norwegian (nb, nn or no), and English otherwise.
+3. THE chosen language SHALL apply to all on-screen text and to all speech, including turn phrases, status phrases, distance calls, "Target reached" and "Say direction". Speech SHALL use a Norwegian voice (nb-NO) for Norwegian and fall back to English if no Norwegian voice is installed.
+4. WHEN the user changes the Language, THE app SHALL switch text and speech at once, without a restart.
+5. THE app SHALL format numbers for the language (for example "1,4 km" in Norwegian).
+6. THE system location permission prompts SHALL be available in English and Norwegian; they follow the phone's language, because iOS shows them.
+7. Settings saved by an older version SHALL keep working: the old speech language "English" becomes Language English, otherwise System.
 
 ## Out of Scope (first version)
 

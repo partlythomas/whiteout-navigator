@@ -93,7 +93,7 @@ struct GuidanceSettings: Codable {
     var distanceAnnounceMetres: Int? = 200   // nil = off, 100, 200, 500
     var cueStyle: CueStyle = .tones          // .tones | .speech
     var cueVolume = 0.8
-    var speechLanguage: String? = nil        // nil = system
+    var language: LanguageChoice = .system   // system | english | norwegian (R11)
     var stillSignalEnabled = false           // R5.5
     var stillSignalSeconds = 15              // 5, 10, 15, 30, 60
 }
@@ -190,6 +190,16 @@ Battery budget (R9): GPS at best accuracy plus a single audio engine running idl
 - **SettingsScreen:** controls for every item in R8.2 and R6.4, plus Test sounds.
 - **First launch:** `SafetyNoticeView` sheet with "I understand" button; the acceptance is persisted (R7.5).
 - **Accessibility:** all controls ≥ 60×60 pt (R9.3), colour contrast ≥ 7:1 on the guidance screen.
+
+## 10a. Language (R11)
+
+- Core `Language` (english, norwegian) and `LanguageChoice` (system, english, norwegian). `LanguageChoice.resolved(preferred:)` maps the phone's first preferred language: `nb`, `nn` or `no` → Norwegian, anything else → English.
+- All words live next to each other as English/Norwegian pairs, picked with `Language.t(en, nb)`. Screens call `env.t(...)`; speech text comes from `SpeechText` (core, unit-tested) and `GuidanceEngine.describe(_:target:language:)`. This works at runtime without restarting, unlike `.strings` files, which follow only the phone's language.
+- The engine emits language-neutral cues for spoken items (`.distanceCall(Int)`, `.targetReached`); `SpeechText.spoken(_:style:error:language:)` turns any cue into words for the active language, or nil to play the tone.
+- Speech uses the `nb-NO` voice for Norwegian and `en-GB` for English, falling back to English when a voice is missing.
+- Numbers use the language's locale (`Language.formatDistance`, "1,4 km").
+- iOS shows the location permission prompts itself, so they come from `App/Resources/{en,nb}.lproj/InfoPlist.strings` and follow the phone's language; `CFBundleLocalizations` is `[en, nb]`.
+- The old `speechLanguage` settings key is read once: "en…" → English, otherwise System.
 
 ## 11. Persistence (`Persistence.swift`)
 

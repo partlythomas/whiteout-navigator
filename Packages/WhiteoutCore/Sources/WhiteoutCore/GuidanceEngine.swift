@@ -65,7 +65,7 @@ public struct GuidanceEngine {
         if dist <= settings.arrivalRadiusMetres {
             arrived = true
             cues.append(.arrived)
-            cues.append(.speak(SpeechText.targetReached))
+            cues.append(.targetReached)
             return cues
         }
 
@@ -73,7 +73,7 @@ public struct GuidanceEngine {
         if let interval = settings.distanceAnnounceMetres {
             let bucket = Int(dist / Double(interval))
             if let last = lastBucket, bucket < last {
-                cues.append(.speak(SpeechText.distance(dist)))
+                cues.append(.distanceCall(SpeechText.roundedMetres(dist)))
             }
             if lastBucket == nil || bucket < lastBucket! { lastBucket = bucket }
             else if bucket > lastBucket! + 1 { lastBucket = bucket } // moved away: re-arm
@@ -149,15 +149,19 @@ public struct GuidanceEngine {
     }
 
     /// Text for the "Say direction" control (R5.3). Ignores cooldowns, keeps no state.
-    public func describe(_ s: Sample, target: Coordinate) -> Cue {
-        guard let pos = s.position else { return .speak(SpeechText.noGPS) }
-        let dist = SpeechText.distance(Geo.distance(pos, target))
-        guard let h = Self.heading(for: s) else { return .speak("Direction unreliable, \(dist)") }
+    public func describe(_ s: Sample, target: Coordinate, language: Language = .english) -> Cue {
+        let L = language
+        guard let pos = s.position else { return .speak(SpeechText.noGPS(L)) }
+        let dist = SpeechText.distance(Geo.distance(pos, target), L)
+        guard let h = Self.heading(for: s) else {
+            return .speak(L.t("Direction unreliable", "Usikker retning") + ", \(dist)")
+        }
         let err = Geo.courseError(heading: h, bearing: Geo.bearing(from: pos, to: target))
         let deg = Int((abs(err) / 5).rounded() * 5)
-        if deg == 0 || abs(err) <= 5 { return .speak("On course, \(dist)") }
-        if abs(err) > Self.turnAroundDegrees { return .speak("Turn around, \(dist)") }
-        return .speak("Turn \(err < 0 ? "left" : "right"), \(deg) degrees, \(dist)")
+        if deg == 0 || abs(err) <= 5 { return .speak(L.t("On course", "På kurs") + ", \(dist)") }
+        if abs(err) > Self.turnAroundDegrees { return .speak(L.t("Turn around", "Snu") + ", \(dist)") }
+        let turn = err < 0 ? L.t("Turn left", "Sving til venstre") : L.t("Turn right", "Sving til høyre")
+        return .speak("\(turn), \(deg) \(L.t("degrees", "grader")), \(dist)")
     }
 
     // MARK: helpers

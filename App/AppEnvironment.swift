@@ -42,6 +42,12 @@ final class AppEnvironment: ObservableObject {
 
     var areas: [OfflineArea] { tileStore.areas() }
 
+    /// Language for screens and speech, from the setting (R11).
+    var lang: Language { settings.language.resolved() }
+
+    /// English or Norwegian text for the current language.
+    func t(_ english: String, _ norwegian: String) -> String { lang.t(english, norwegian) }
+
     // MARK: guidance
 
     func startGuidance() {
@@ -63,11 +69,13 @@ final class AppEnvironment: ObservableObject {
     func download(bounds: GeoBounds) {
         let count = TileMath.count(in: bounds)
         guard TileMath.isAllowed(tileCount: count) else {
-            downloadError = "Area too big (\(count) tiles, limit \(TileMath.maxTiles)). Zoom in and try again."
+            downloadError = t("Area too big (\(count) tiles, limit \(TileMath.maxTiles)). Zoom in and try again.",
+                              "Området er for stort (\(count) fliser, grense \(TileMath.maxTiles)). Zoom inn og prøv igjen.")
             return
         }
         downloadError = nil
-        let name = "Area " + Date().formatted(date: .abbreviated, time: .shortened)
+        let name = t("Area", "Område") + " " + Date().formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
+            .locale(lang.locale))
         let area = OfflineArea(name: name, bounds: bounds, tileCount: count)
         let d = TileDownloader(store: tileStore)
         downloader = d
@@ -79,7 +87,7 @@ final class AppEnvironment: ObservableObject {
                 }
             } catch DownloadError.cancelled {
             } catch {
-                downloadError = "Download failed: \(error.localizedDescription)"
+                downloadError = t("Download failed: ", "Nedlasting feilet: ") + error.localizedDescription
             }
             downloadProgress = nil
             downloader = nil

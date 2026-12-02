@@ -58,6 +58,7 @@ Tasks are ordered. Each one builds on the earlier ones and ends with something t
 - [x] 32. Build `GuidanceScreen`: black high-contrast layout, large rotating arrow, distance, bearing, accuracy, Stop (≥ 80 pt) and Say direction (≥ 60 pt) buttons, idle timer disabled only while visible, Dynamic Type and VoiceOver labels. (§10; R3.4, R3.6, R9.3)
 - [x] 33. Build `SettingsScreen` for dead band, arrival radius, announce interval, cue style, volume and speech language, bound to `GuidanceSettings` and saved on change; link to Test sounds. (§10; R6.4, R8.2, R8.5)
 - [x] 34. Build `SafetyNoticeView` shown on first launch until accepted, and an About screen with the map attribution text. (§9, §10; R7.5)
+- [x] 34a. Add Norwegian: Language setting (System default, English, Norsk), all screen text and speech in both languages, Norwegian voice, locale number formatting, Norwegian permission prompts, migration of the old speech language setting. (§10a; R8.2, R11)
 
 ## Phase H: Integration and verification
 

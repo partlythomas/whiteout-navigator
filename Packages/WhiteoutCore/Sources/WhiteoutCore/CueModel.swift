@@ -15,6 +15,10 @@ public enum Cue: Equatable, Sendable {
     case signalLost, signalRestored, lowAccuracy
     case arrived
     case speak(String)
+    /// Distance announcement, metres rounded to 10 (R6.1). Always spoken.
+    case distanceCall(Int)
+    /// Spoken after the arrival tone (R6.2). Always spoken.
+    case targetReached
 }
 
 /// One input tick for the engine. `position == nil` means "no fix".

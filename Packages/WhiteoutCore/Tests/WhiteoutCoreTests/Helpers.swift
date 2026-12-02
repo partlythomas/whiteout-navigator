@@ -15,5 +15,5 @@ func moving(_ t: Double, err: Double, pos: Coordinate = start, acc: Double = 5) 
 }
 func noFix(_ t: Double) -> Sample { Sample(time: at(t), position: nil) }
 
-func isSpeak(_ c: Cue) -> Bool { if case .speak = c { return true } else { return false } }
+func isDistance(_ c: Cue) -> Bool { if case .distanceCall = c { return true } else { return false } }
 func isTurn(_ c: Cue) -> Bool { if case .turn = c { return true } else { return false } }

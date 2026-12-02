@@ -7,11 +7,13 @@ struct SafetyNoticeView: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 56)).foregroundStyle(.orange)
-            Text("Navigation aid only").font(.title).bold()
-            Text("Whiteout Navigator helps you hold a course. It is not a replacement for a map, a compass, training or avalanche safety equipment. GPS can fail or be wrong, and batteries die in the cold.")
+            Text(env.t("Navigation aid only", "Kun et navigasjonshjelpemiddel")).font(.title).bold()
+                .multilineTextAlignment(.center)
+            Text(env.t("Whiteout Navigator helps you hold a course. It is not a replacement for a map, a compass, training or avalanche safety equipment. GPS can fail or be wrong, and batteries die in the cold.",
+                       "Whiteout Navigator hjelper deg å holde kursen. Den erstatter ikke kart, kompass, opplæring eller skredutstyr. GPS kan svikte eller ta feil, og batterier tømmes fort i kulda."))
                 .multilineTextAlignment(.center)
             Button { env.flags.safetyNoticeAccepted = true } label: {
-                Text("I understand").bold().frame(maxWidth: .infinity, minHeight: 60)
+                Text(env.t("I understand", "Jeg forstår")).bold().frame(maxWidth: .infinity, minHeight: 60)
             }
             .buttonStyle(.borderedProminent)
         }

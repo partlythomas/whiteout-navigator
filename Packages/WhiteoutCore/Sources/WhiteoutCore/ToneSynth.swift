@@ -68,7 +68,7 @@ public enum ToneSynth {
                                                ToneSegment(450, millis: 150)])
         case .guidanceStarted: return ToneSpec(pan: 0, segments: [ToneSegment(500, 900, millis: 300)])
         case .guidanceStopped: return ToneSpec(pan: 0, segments: [ToneSegment(900, 500, millis: 300)])
-        case .speak: return nil
+        case .speak, .distanceCall, .targetReached: return nil
         }
     }
 

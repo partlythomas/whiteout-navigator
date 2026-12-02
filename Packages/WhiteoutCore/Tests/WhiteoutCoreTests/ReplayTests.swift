@@ -23,7 +23,7 @@ import Foundation
         let cues = SampleReplay.run(samples: samples, target: goal).map(\.cue)
         #expect(cues.contains { if case .turn(.left, _) = $0 { true } else { false } })
         #expect(cues.contains(.backOnCourse))
-        #expect(cues.last == .speak("Target reached"))
+        #expect(cues.last == .targetReached)
         #expect(cues.filter { $0 == .arrived }.count == 1)
     }
 

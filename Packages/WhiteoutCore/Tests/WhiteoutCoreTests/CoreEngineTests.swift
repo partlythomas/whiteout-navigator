@@ -28,7 +28,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(s.clamped().deadBandDegrees == 30 && s.clamped().distanceAnnounceMetres == nil)
     }
     @Test func codableRoundTrip() throws {
-        var s = GuidanceSettings(); s.cueStyle = .speech; s.speechLanguage = "nb"
+        var s = GuidanceSettings(); s.cueStyle = .speech; s.language = .norwegian
         let back = try JSONDecoder().decode(GuidanceSettings.self, from: JSONEncoder().encode(s))
         #expect(back == s)
     }
@@ -59,7 +59,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func arrivesInsideRadius() {
         var e = GuidanceEngine()
         let near = pos(11)
-        #expect(run(&e, moving(0, err: 0, pos: near)) == [.arrived, .speak("Target reached")])
+        #expect(run(&e, moving(0, err: 0, pos: near)) == [.arrived, .targetReached])
         #expect(e.arrived)
         #expect(run(&e, moving(1, err: 0, pos: near)).isEmpty)
     }
@@ -71,21 +71,21 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func announcesWhenCrossingInterval() {
         var s = GuidanceSettings(); s.distanceAnnounceMetres = 200
         var e = GuidanceEngine()
-        #expect(!run(&e, moving(0, err: 0, pos: start), s).contains(where: isSpeak))
-        #expect(run(&e, moving(60, err: 0, pos: pos(790)), s).contains(.speak("790 metres")))
-        #expect(!run(&e, moving(65, err: 0, pos: pos(780)), s).contains(where: isSpeak))
+        #expect(!run(&e, moving(0, err: 0, pos: start), s).contains(where: isDistance))
+        #expect(run(&e, moving(60, err: 0, pos: pos(790)), s).contains(.distanceCall(790)))
+        #expect(!run(&e, moving(65, err: 0, pos: pos(780)), s).contains(where: isDistance))
     }
     @Test func announcementOff() {
         var s = GuidanceSettings(); s.distanceAnnounceMetres = nil
         var e = GuidanceEngine()
         _ = run(&e, moving(0, err: 0), s)
-        #expect(!run(&e, moving(60, err: 0, pos: pos(700)), s).contains(where: isSpeak))
+        #expect(!run(&e, moving(60, err: 0, pos: pos(700)), s).contains(where: isDistance))
     }
     @Test func hundredMetreInterval() {
         var s = GuidanceSettings(); s.distanceAnnounceMetres = 100
         var e = GuidanceEngine()
         _ = run(&e, moving(0, err: 0), s)
-        #expect(run(&e, moving(30, err: 0, pos: pos(880)), s).contains(.speak("880 metres")))
+        #expect(run(&e, moving(30, err: 0, pos: pos(880)), s).contains(.distanceCall(880)))
     }
 }
 
@@ -323,5 +323,59 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         ]
         #expect(texts == expected)
         #expect(Set(SpeechText.examples().map(\.label)).count == texts.count)   // labels are unique
+    }
+}
+
+// Covers: R11
+@Suite struct LanguageTests {
+    @Test func systemChoiceFollowsPhone() {
+        #expect(LanguageChoice.system.resolved(preferred: ["nb-NO", "en-US"]) == .norwegian)
+        #expect(LanguageChoice.system.resolved(preferred: ["nn-NO"]) == .norwegian)
+        #expect(LanguageChoice.system.resolved(preferred: ["no"]) == .norwegian)
+        #expect(LanguageChoice.system.resolved(preferred: ["en-NO", "nb-NO"]) == .english)
+        #expect(LanguageChoice.system.resolved(preferred: ["de-DE"]) == .english)
+        #expect(LanguageChoice.system.resolved(preferred: []) == .english)
+        #expect(LanguageChoice.norwegian.resolved(preferred: ["en-US"]) == .norwegian)
+        #expect(LanguageChoice.english.resolved(preferred: ["nb-NO"]) == .english)
+    }
+    @Test func norwegianPhrases() {
+        let L = Language.norwegian
+        #expect(SpeechText.text(for: .turn(.left, .small), error: -22, language: L) == "Venstre 20")
+        #expect(SpeechText.text(for: .turn(.right, .large), error: 80, language: L) == "Høyre 80")
+        #expect(SpeechText.text(for: .distanceCall(790), error: nil, language: L) == "790 meter")
+        #expect(SpeechText.text(for: .targetReached, error: nil, language: L) == "Målet er nådd")
+        #expect(GuidanceEngine().describe(moving(0, err: -20), target: target, language: L)
+                == .speak("Sving til venstre, 20 grader, 1000 meter"))
+        #expect(GuidanceEngine().describe(noFix(0), target: target, language: L) == .speak("Ingen GPS-signal"))
+    }
+    @Test func everyPhraseExistsInBothLanguages() {
+        let en = SpeechText.examples(.english), nb = SpeechText.examples(.norwegian)
+        #expect(en.count == nb.count)
+        for (a, b) in zip(en, nb) {
+            #expect(!b.text.isEmpty && !b.label.isEmpty)
+            if a.text.rangeOfCharacter(from: .letters) != nil { #expect(a.text != b.text) }
+        }
+        #expect(Set(nb.map(\.label)).count == nb.count)
+    }
+    @Test func spokenFollowsStyle() {
+        let L = Language.english
+        #expect(SpeechText.spoken(.turnAround, style: .tones, error: nil, language: L) == nil)
+        #expect(SpeechText.spoken(.turnAround, style: .speech, error: nil, language: L) == "Turn around")
+        #expect(SpeechText.spoken(.distanceCall(200), style: .tones, error: nil, language: L) == "200 metres")
+        #expect(SpeechText.spoken(.targetReached, style: .tones, error: nil, language: L) == "Target reached")
+        #expect(SpeechText.spoken(.onCourseTick, style: .speech, error: nil, language: L) == nil)
+    }
+    @Test func distanceFormatting() {
+        #expect(Language.norwegian.formatDistance(1450) == "1,4 km" || Language.norwegian.formatDistance(1450) == "1,5 km")
+        #expect(Language.english.formatDistance(1500) == "1.5 km")
+        #expect(Language.norwegian.formatDistance(340) == "340 m")
+    }
+    @Test func oldSpeechLanguageKeyMigrates() throws {
+        let en = #"{"speechLanguage":"en-US"}"#, none = #"{"cueVolume":0.5}"#
+        #expect(try JSONDecoder().decode(GuidanceSettings.self, from: Data(en.utf8)).language == .english)
+        #expect(try JSONDecoder().decode(GuidanceSettings.self, from: Data(none.utf8)).language == .system)
+        var s = GuidanceSettings(); s.language = .norwegian
+        let back = try JSONDecoder().decode(GuidanceSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.language == .norwegian)
     }
 }

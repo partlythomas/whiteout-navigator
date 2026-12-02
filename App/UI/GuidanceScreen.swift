@@ -17,21 +17,24 @@ struct GuidanceScreen: View {
                     .rotationEffect(.degrees(d.error ?? 0))
                     .opacity(d.error == nil ? 0.25 : 1)
                     .accessibilityLabel(errorText(d))
-                Text(d.status.isEmpty ? errorText(d) : d.status)
+                Text(d.noFix ? SpeechText.noGPS(env.lang) : errorText(d))
                     .font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                 VStack(spacing: 6) {
-                    Text(distText(d)).font(.system(size: 44, weight: .heavy))
+                    Text(d.distance.map { env.lang.formatDistance($0, kmDecimals: 2) } ?? "-")
+                        .font(.system(size: 44, weight: .heavy))
                     Text(infoText(d)).font(.title3)
                 }
                 .foregroundStyle(.white)
                 Spacer()
                 Button { env.controller.sayDirection() } label: {
-                    Text("Say direction").font(.title2).bold().frame(maxWidth: .infinity, minHeight: 70)
+                    Text(env.t("Say direction", "Si retning")).font(.title2).bold()
+                        .frame(maxWidth: .infinity, minHeight: 70)
                 }
                 .buttonStyle(.borderedProminent).tint(.blue)
                 Button { env.controller.stop() } label: {
-                    Text("Stop").font(.largeTitle).bold().frame(maxWidth: .infinity, minHeight: 90)
+                    Text(env.t("Stop", "Stopp")).font(.largeTitle).bold()
+                        .frame(maxWidth: .infinity, minHeight: 90)
                 }
                 .buttonStyle(.borderedProminent).tint(.red)
             }
@@ -43,19 +46,17 @@ struct GuidanceScreen: View {
     }
 
     private func errorText(_ d: GuidanceController.Display) -> String {
-        guard let e = d.error else { return "Direction unknown" }
-        if abs(e) <= env.settings.deadBandDegrees { return "On course" }
-        return "Turn \(e < 0 ? "left" : "right") \(Int(abs(e).rounded()))°"
-    }
-
-    private func distText(_ d: GuidanceController.Display) -> String {
-        guard let m = d.distance else { return "-" }
-        return m >= 1000 ? String(format: "%.2f km", m / 1000) : "\(Int(m)) m"
+        guard let e = d.error else { return env.t("Direction unknown", "Ukjent retning") }
+        if abs(e) <= env.settings.deadBandDegrees { return env.t("On course", "På kurs") }
+        let deg = Int(abs(e).rounded())
+        return e < 0 ? env.t("Turn left \(deg)°", "Sving til venstre \(deg)°")
+                     : env.t("Turn right \(deg)°", "Sving til høyre \(deg)°")
     }
 
     private func infoText(_ d: GuidanceController.Display) -> String {
-        let b = d.bearing.map { String(format: "Bearing %03d°", Int($0.rounded()) % 360) } ?? "Bearing -"
-        let a = d.accuracy.map { "GPS ±\(Int($0)) m" } ?? "No GPS"
+        let word = env.t("Bearing", "Kurs")
+        let b = d.bearing.map { String(format: "\(word) %03d°", Int($0.rounded()) % 360) } ?? "\(word) -"
+        let a = d.accuracy.map { "GPS ±\(Int($0)) m" } ?? env.t("No GPS", "Ingen GPS")
         return "\(b)  ·  \(a)"
     }
 }

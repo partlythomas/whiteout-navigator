@@ -5,18 +5,28 @@ import WhiteoutCore
 struct TestSoundsScreen: View {
     @EnvironmentObject var env: AppEnvironment
 
-    private let tones: [(String, Cue)] = [
-        ("Turn left, small", .turn(.left, .small)), ("Turn left, medium", .turn(.left, .medium)),
-        ("Turn left, large", .turn(.left, .large)), ("Turn right, small", .turn(.right, .small)),
-        ("Turn right, medium", .turn(.right, .medium)), ("Turn right, large", .turn(.right, .large)),
-        ("Turn around", .turnAround), ("On course tick", .onCourseTick), ("Back on course", .backOnCourse),
-        ("Standing still", .standingStill),
-        ("Arrived", .arrived), ("Signal lost", .signalLost), ("Signal restored", .signalRestored),
-        ("Low accuracy", .lowAccuracy), ("Direction unreliable", .directionUnreliable),
-        ("Guidance started", .guidanceStarted), ("Guidance stopped", .guidanceStopped),
-    ]
-
-    private let phrases = SpeechText.examples()
+    private var tones: [(String, Cue)] {
+        let t = env.t
+        return [
+            (t("Turn left, small", "Sving til venstre, liten"), .turn(.left, .small)),
+            (t("Turn left, medium", "Sving til venstre, middels"), .turn(.left, .medium)),
+            (t("Turn left, large", "Sving til venstre, stor"), .turn(.left, .large)),
+            (t("Turn right, small", "Sving til høyre, liten"), .turn(.right, .small)),
+            (t("Turn right, medium", "Sving til høyre, middels"), .turn(.right, .medium)),
+            (t("Turn right, large", "Sving til høyre, stor"), .turn(.right, .large)),
+            (t("Turn around", "Snu"), .turnAround),
+            (t("On course tick", "På kurs-tikk"), .onCourseTick),
+            (t("Back on course", "Tilbake på kurs"), .backOnCourse),
+            (t("Standing still", "Står stille"), .standingStill),
+            (t("Arrived", "Fremme"), .arrived),
+            (t("Signal lost", "Mistet signal"), .signalLost),
+            (t("Signal restored", "Signal tilbake"), .signalRestored),
+            (t("Low accuracy", "Dårlig nøyaktighet"), .lowAccuracy),
+            (t("Direction unreliable", "Usikker retning"), .directionUnreliable),
+            (t("Guidance started", "Veiledning startet"), .guidanceStarted),
+            (t("Guidance stopped", "Veiledning stoppet"), .guidanceStopped),
+        ]
+    }
 
     var body: some View {
         List {
@@ -26,28 +36,30 @@ struct TestSoundsScreen: View {
                         .frame(minHeight: 44)
                 }
             } header: {
-                Text("Tones")
+                Text(env.t("Tones", "Toner"))
             }
             Section {
-                ForEach(phrases, id: \.label) { item in
+                ForEach(SpeechText.examples(env.lang), id: \.label) { item in
                     Button {
                         prepare()
-                        env.controller.speech.say(item.text, language: env.settings.speechLanguage)
+                        env.controller.speech.say(item.text, language: env.lang)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.label)
-                            Text("“\(item.text)”").font(.caption).foregroundStyle(.secondary)
+                            Text(env.lang == .english ? "“\(item.text)”" : "«\(item.text)»")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .frame(minHeight: 44)
                 }
             } header: {
-                Text("Speech")
+                Text(env.t("Speech", "Tale"))
             } footer: {
-                Text("Turn and status phrases replace tones when Cue style is Speech. Distance calls, \"Target reached\" and Say direction are always spoken.")
+                Text(env.t("Turn and status phrases replace tones when Cue style is Speech. Distance calls, \"Target reached\" and Say direction are always spoken.",
+                           "Svinge- og statusfraser erstatter tonene når Signaltype er Tale. Avstand, «Målet er nådd» og Si retning blir alltid sagt."))
             }
         }
-        .navigationTitle("Test sounds")
+        .navigationTitle(env.t("Test sounds", "Test lyder"))
     }
 
     private func prepare() {

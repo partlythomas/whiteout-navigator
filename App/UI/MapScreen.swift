@@ -16,6 +16,7 @@ struct MapScreen: View {
                         hasAreas: !env.areas.isEmpty,
                         areasVersion: env.areasVersion,
                         target: env.target,
+                        targetTitle: env.t("Target", "Mål"),
                         canShowUser: env.location.isAuthorized,
                         trackingMode: tracking,
                         onLongPress: { env.target = $0 },
@@ -32,12 +33,13 @@ struct MapScreen: View {
                 .padding(.top, 8).padding(.trailing, 12)
                 VStack(spacing: 8) {
                     if env.areas.isEmpty {
-                        Text("Download an area for contour maps")
+                        Text(env.t("Download an area for contour maps", "Last ned et område for å få kart med høydekurver"))
                             .font(.footnote).padding(6)
                             .background(.thinMaterial, in: Capsule())
                     }
                     panel
-                    Text("© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)")
+                    Text(env.t("© OpenStreetMap contributors, SRTM | map style © OpenTopoMap (CC-BY-SA)",
+                               "© OpenStreetMap-bidragsytere, SRTM | kartstil © OpenTopoMap (CC-BY-SA)"))
                         .font(.system(size: 9)).foregroundStyle(.secondary)
                 }
                 .padding()
@@ -46,10 +48,14 @@ struct MapScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showAreas = true } label: { Label("Offline maps", systemImage: "square.and.arrow.down") }
+                    Button { showAreas = true } label: {
+                        Label(env.t("Offline maps", "Offline-kart"), systemImage: "square.and.arrow.down")
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                    Button { showSettings = true } label: {
+                        Label(env.t("Settings", "Innstillinger"), systemImage: "gearshape")
+                    }
                 }
             }
             .sheet(isPresented: $showAreas) { OfflineAreasScreen(bounds: bounds) }
@@ -80,7 +86,8 @@ struct MapScreen: View {
                 .frame(width: 60, height: 60)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
-        .accessibilityLabel(tracking == .none ? "Go to my position" : "Change follow mode")
+        .accessibilityLabel(tracking == .none ? env.t("Go to my position", "Gå til min posisjon")
+                                              : env.t("Change follow mode", "Bytt følgemodus"))
     }
 
     private var panel: some View {
@@ -89,19 +96,22 @@ struct MapScreen: View {
                 VStack(spacing: 2) {
                     Text(targetSummary(t)).font(.headline)
                     if !env.tileStore.isCovered(t) {
-                        Text("No offline map at this target").font(.caption).foregroundStyle(.orange)
+                        Text(env.t("No offline map at this target", "Ingen offline-kart ved dette målet"))
+                            .font(.caption).foregroundStyle(.orange)
                     }
                 }
                 HStack {
                     Button(role: .destructive) { env.target = nil } label: {
-                        Text("Clear Target").frame(maxWidth: .infinity, minHeight: 44)
+                        Text(env.t("Clear Target", "Fjern mål")).frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.bordered)
                     Button { env.startGuidance() } label: {
-                        Text("Start Guidance").bold().frame(maxWidth: .infinity, minHeight: 44)
+                        Text(env.t("Start Guidance", "Start veiledning")).bold()
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.borderedProminent)
                 }
             } else {
-                Text("Long-press the map to set a target").font(.headline)
+                Text(env.t("Long-press the map to set a target", "Trykk og hold på kartet for å sette et mål"))
+                    .font(.headline)
             }
         }
         .padding()
@@ -110,22 +120,25 @@ struct MapScreen: View {
 
     private func targetSummary(_ t: Coordinate) -> String {
         guard let p = env.location.lastPosition else {
-            return String(format: "Target %.4f, %.4f", t.lat, t.lon)
+            return env.t("Target", "Mål") + String(format: " %.4f, %.4f", t.lat, t.lon)
         }
-        let d = Geo.distance(p, t)
-        let dist = d >= 1000 ? String(format: "%.1f km", d / 1000) : "\(Int(d)) m"
-        return String(format: "Target: %@, bearing %03d°", dist, Int(Geo.bearing(from: p, to: t).rounded()) % 360)
+        let dist = env.lang.formatDistance(Geo.distance(p, t))
+        let bearing = String(format: "%03d°", Int(Geo.bearing(from: p, to: t).rounded()) % 360)
+        return env.t("Target: \(dist), bearing \(bearing)", "Mål: \(dist), kurs \(bearing)")
     }
 }
 
 struct PermissionDeniedView: View {
+    @EnvironmentObject var env: AppEnvironment
+
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "location.slash").font(.system(size: 48))
-            Text("Location is off").font(.title2).bold()
-            Text("Guidance cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so guidance keeps working with the screen off.")
+            Text(env.t("Location is off", "Posisjon er slått av")).font(.title2).bold()
+            Text(env.t("Guidance cannot work without your position. Turn on Location for this app in Settings. Choose \"Always\" so guidance keeps working with the screen off.",
+                       "Veiledning virker ikke uten posisjonen din. Slå på Posisjon for denne appen i Innstillinger. Velg «Alltid» så veiledningen fortsetter når skjermen er av."))
                 .multilineTextAlignment(.center)
-            Button("Open Settings") {
+            Button(env.t("Open Settings", "Åpne Innstillinger")) {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             }
             .buttonStyle(.borderedProminent).controlSize(.large)

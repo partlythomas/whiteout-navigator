@@ -1,4 +1,5 @@
 import AVFoundation
+import WhiteoutCore
 
 @MainActor
 final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate {
@@ -15,12 +16,12 @@ final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate {
 
     var isSpeaking: Bool { synth.isSpeaking }
 
-    /// `language` nil = system language, with English as fallback (R8.2).
-    func say(_ text: String, language: String?) {
+    /// Speaks `text` with a voice for `language`, falling back to English (R11.2).
+    func say(_ text: String, language: Language) {
         try? AVAudioSession.sharedInstance().setActive(true)
         let u = AVSpeechUtterance(string: text)
-        let code = language ?? Locale.preferredLanguages.first ?? "en-US"
-        u.voice = AVSpeechSynthesisVoice(language: code) ?? AVSpeechSynthesisVoice(language: "en-US")
+        u.voice = AVSpeechSynthesisVoice(language: language.voiceCode)
+            ?? AVSpeechSynthesisVoice(language: "en-GB")
         u.rate = AVSpeechUtteranceDefaultSpeechRate
         onAudioUsed?()
         synth.speak(u)

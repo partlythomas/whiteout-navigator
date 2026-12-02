@@ -4,8 +4,11 @@ import WhiteoutCore
 
 final class TargetAnnotation: NSObject, MKAnnotation {
     dynamic var coordinate: CLLocationCoordinate2D
-    let title: String? = "Target"
-    init(_ c: Coordinate) { coordinate = CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon) }
+    let title: String?
+    init(_ c: Coordinate, title: String) {
+        coordinate = CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon)
+        self.title = title
+    }
 }
 
 /// MKMapView with the offline overlay, long-press to set the target, and a line to it.
@@ -14,6 +17,7 @@ struct MapView: UIViewRepresentable {
     let hasAreas: Bool
     let areasVersion: Int
     let target: Coordinate?
+    let targetTitle: String
     let canShowUser: Bool
     /// Follow mode set by the locate button; MapKit drops it to `.none` when the user pans.
     let trackingMode: MKUserTrackingMode
@@ -55,7 +59,7 @@ struct MapView: UIViewRepresentable {
         }
 
         m.annotations.compactMap { $0 as? TargetAnnotation }.forEach { m.removeAnnotation($0) }
-        if let t = target { m.addAnnotation(TargetAnnotation(t)) }
+        if let t = target { m.addAnnotation(TargetAnnotation(t, title: targetTitle)) }
         context.coordinator.refreshLine(m)
     }
 

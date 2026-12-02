@@ -58,6 +58,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Whiteout Navigator
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, nb]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, audio]
