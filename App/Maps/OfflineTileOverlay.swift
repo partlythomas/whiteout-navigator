@@ -19,9 +19,25 @@ final class OfflineTileOverlay: MKTileOverlay {
     /// crop of a 256 px tile, the most that can still be cut out.
     static let overzoomLevels = 8
 
-    /// Deepest zoom the map draws. Past `TileMath.maxOnlineZoom` the server has no tiles,
-    /// so those zooms are always enlarged from coarser ones.
-    static let maxDisplayZoom = TileMath.maxOnlineZoom + 5
+    /// Deepest zoom the overlay serves: every zoom the server's last tiles can be enlarged to.
+    /// MapKit asks for tiles about one zoom deeper than the map shows on a 3x screen, and past
+    /// the overlay's last zoom it drew Apple's map again (#16), so this sits well past
+    /// `maxUserZoom`.
+    static let maxDisplayZoom = TileMath.maxOnlineZoom + overzoomLevels
+
+    /// Deepest zoom the user can pinch to, in map zoom levels (256-point tiles). The map springs
+    /// back from deeper zooms; there the topo map is only enlarged pixels anyway.
+    static let maxUserZoom = 21.0
+
+    /// Called when a tile could not be loaded while online, so the map can ask again later:
+    /// MapKit never retries a failed tile by itself, which left blank holes (#18).
+    var onLoadFailed: (() -> Void)?
+
+    /// One network fetch per tile at a time. Deep zooms enlarge one server tile into many map
+    /// tiles; without this each of them fetched the same tile, the server refused some
+    /// and those map tiles stayed blank (#18).
+    private let inFlightLock = NSLock()
+    private var inFlight: [TileKey: Task<Data, Error>] = [:]
 
     /// Shared network session: few connections, a clear User-Agent (OpenTopoMap asks for light use).
     static let session: URLSession = {
@@ -74,18 +90,13 @@ final class OfflineTileOverlay: MKTileOverlay {
             else { result(nil, URLError(.notConnectedToInternet)) }
             return
         }
-        let url = Self.tileURL(k)
-        Task { [cache, fetch] in
+        Task {
             do {
-                let d = try await fetch(url)
-                // Only real images are kept; a captive-portal page served with 200 is not a tile.
-                guard OfflineTileStore.isImage(d) else { throw URLError(.cannotDecodeContentData) }
-                try? cache.writeTile(d, for: k)
-                result(d, nil)
+                result(try await self.fetchTile(k), nil)
             } catch {
-                // Weak signal or refused: use a coarser saved tile, else leave it blank.
+                // Weak signal or refused: use a coarser saved tile, else leave it blank for now.
                 if let d = self.localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
-                else { result(nil, error) }
+                else { result(nil, error); self.onLoadFailed?() }
             }
         }
     }
@@ -99,20 +110,37 @@ final class OfflineTileOverlay: MKTileOverlay {
         guard Self.reachability.isOnline, up <= Self.overzoomLevels else {
             result(nil, URLError(.notConnectedToInternet)); return
         }
-        let url = Self.tileURL(parent)
-        Task { [cache, fetch] in
+        Task {
             do {
-                let d = try await fetch(url)
-                guard OfflineTileStore.isImage(d) else { throw URLError(.cannotDecodeContentData) }
-                try? cache.writeTile(d, for: parent)
+                let d = try await self.fetchTile(parent)
                 guard let crop = Self.enlarge(d, levels: up, x: path.x, y: path.y) else {
                     throw URLError(.cannotDecodeContentData)
                 }
                 result(crop, nil)
             } catch {
-                result(nil, error)
+                if let d = self.localTile(z: path.z, x: path.x, y: path.y) { result(d, nil) }
+                else { result(nil, error); self.onLoadFailed?() }
             }
         }
+    }
+
+    /// Fetches one server tile and keeps it in the cache. Callers asking for a tile that is
+    /// already on its way share that fetch.
+    func fetchTile(_ k: TileKey) async throws -> Data {
+        let task: Task<Data, Error> = inFlightLock.withLock {
+            if let t = inFlight[k] { return t }
+            let t = Task { [cache, fetch] () throws -> Data in
+                let d = try await fetch(Self.tileURL(k))
+                // Only real images are kept; a captive-portal page served with 200 is not a tile.
+                guard OfflineTileStore.isImage(d) else { throw URLError(.cannotDecodeContentData) }
+                try? cache.writeTile(d, for: k)
+                return d
+            }
+            inFlight[k] = t
+            return t
+        }
+        defer { inFlightLock.withLock { if inFlight[k] == task { inFlight[k] = nil } } }
+        return try await task.value
     }
 
     static func tileURL(_ k: TileKey) -> URL {
