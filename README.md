@@ -1,6 +1,6 @@
 # Whiteout
 
-**Sound-based navigation for skiers who cannot see due to whiteout conditions.**
+**Sound-based navigation when you can't see anything due to whiteout conditions. Especially handy on skis.**
 
 A whiteout is when fog, falling or blowing snow, or flat light make the snow and the sky blend into one white. You lose the horizon, the shape of the terrain and every landmark, and with them your sense of direction, sometimes within a few metres.
 
