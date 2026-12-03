@@ -1,4 +1,4 @@
-# Releasing Whiteout Navigator
+# Releasing Whiteout
 
 How a version goes from a pull request to the App Store. Steps marked **(person)** need an Apple account, a signing identity or a decision, and cannot be done by CI or a crew.
 

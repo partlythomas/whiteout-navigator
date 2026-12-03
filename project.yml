@@ -70,19 +70,20 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Whiteout Navigator
+        CFBundleDisplayName: Whiteout
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, nb]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, audio]
-        NSLocationWhenInUseUsageDescription: Whiteout Navigator uses your position to tell you which way to turn toward your target.
+        NSLocationWhenInUseUsageDescription: Whiteout uses your position to tell you which way to turn toward your target.
         NSLocationAlwaysAndWhenInUseUsageDescription: Navigation must keep working with the screen off and the phone in your pocket, so the app needs your position in the background.
         NSLocationTemporaryUsageDescriptionDictionary:
           Navigation: Navigation needs your precise position to tell you which way to turn. With Precise Location off it can be kilometres wrong.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.partlythomas.whiteoutnavigator
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO

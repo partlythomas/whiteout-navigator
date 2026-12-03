@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Whiteout Navigator</string>
+	<string>Whiteout</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,7 +33,7 @@
 		<string>Navigation needs your precise position to tell you which way to turn. With Precise Location off it can be kilometres wrong.</string>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Whiteout Navigator uses your position to tell you which way to turn toward your target.</string>
+	<string>Whiteout uses your position to tell you which way to turn toward your target.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
