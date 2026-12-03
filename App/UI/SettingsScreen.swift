@@ -101,7 +101,7 @@ struct AboutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Whiteout Navigator").font(.title2).bold()
+                Text("Whiteout").font(.title2).bold()
                 Text(env.t("A navigation aid. It does not replace a map, compass, training or avalanche safety equipment.",
                            "Et navigasjonshjelpemiddel. Det erstatter ikke kart, kompass, opplæring eller skredutstyr."))
                 Text(env.t("It guides you along a straight-line compass course to the target and does not know the terrain in between: cliffs, sudden drops, cornices and avalanche terrain are not taken into account.",

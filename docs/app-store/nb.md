@@ -4,11 +4,11 @@ Utkast for App Store Connect. En person godkjenner endelig tekst og navn. Tegngr
 
 ## Navn [30]
 
-Whiteout Navigator
+Whiteout – Navigasjon
 
 ## Undertittel [30]
 
-Gå på lyd når du ikke ser
+Lydbasert navigasjon
 
 ## Kampanjetekst [170]
 
@@ -16,7 +16,7 @@ Velg et punkt på topokartet og gå videre. Lyd sier fra når du kommer ut av de
 
 ## Beskrivelse [4000]
 
-I tåke og hvitt mørke ser du ikke hvor du går, og på ski kommer du ut av kurs i løpet av noen hundre meter. Med Whiteout Navigator kan du gå videre i stedet for å stoppe igjen og igjen for å sjekke kompass eller skjerm.
+I tåke og hvitt mørke ser du ikke hvor du går, og på ski kommer du ut av kurs i løpet av noen hundre meter. Med Whiteout kan du gå videre i stedet for å stoppe igjen og igjen for å sjekke kompass eller skjerm.
 
 Velg et mål på et topografisk kart. Appen leder deg langs den rette linjen dit, bare med lyd:
 - toner eller tale sier at du skal dreie til venstre eller høyre, og hvor mye
@@ -37,7 +37,7 @@ PERSONVERN FRA START
 Ingen konto, ingen sporing, ingen reklame. Posisjonen, målene og innstillingene dine blir på telefonen. Kartfliser hentes fra OpenTopoMap, så tjeneren deres kan se hvilket kartområde du ser på.
 
 VIKTIG
-Whiteout Navigator er et navigasjonshjelpemiddel, ikke sikkerhetsutstyr. Den erstatter ikke kart, kompass, opplæring eller skredutstyr. Den følger en rett kompasskurs til målet og vet ingenting om terrenget imellom. Den varsler ikke om stup, brå fall, skavler, bratte heng, skredterreng, åpent vann eller bresprekker. Planlegg en trygg linje på kartet først, og del en lang tur i korte etapper. GPS kan ta feil eller falle ut, og batteriet tømmes fortere i kulde.
+Whiteout er et navigasjonshjelpemiddel, ikke sikkerhetsutstyr. Den erstatter ikke kart, kompass, opplæring eller skredutstyr. Den følger en rett kompasskurs til målet og vet ingenting om terrenget imellom. Den varsler ikke om stup, brå fall, skavler, bratte heng, skredterreng, åpent vann eller bresprekker. Planlegg en trygg linje på kartet først, og del en lang tur i korte etapper. GPS kan ta feil eller falle ut, og batteriet tømmes fortere i kulde.
 
 Kartdata © OpenStreetMap-bidragsytere, SRTM. Kartstil © OpenTopoMap (CC-BY-SA).
 

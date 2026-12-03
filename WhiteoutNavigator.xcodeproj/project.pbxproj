@@ -13,6 +13,7 @@
 		1F56675580F01F876FC5286C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1309E428067B8698ED446E29 /* Settings.swift */; };
 		21BFA6069F255147B5B7ADE1 /* OfflineAreasScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7002484987B20EBB1396552A /* OfflineAreasScreen.swift */; };
 		2D26C02F1C6776E199841FA0 /* OfflineTileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63EBAD0DC7E7C4B2C1E70E31 /* OfflineTileStore.swift */; };
+		3094C893276068AEA656EA8F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1D5330028C57F50547BCDDEE /* Assets.xcassets */; };
 		30B2990E7A6FCD06997DB7B3 /* PrivacyManifestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18B3EAFC84C02BE67ED132A /* PrivacyManifestTests.swift */; };
 		3ECA258370243B824EC23AFF /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0350BE65CCCF473986DB859E /* MapView.swift */; };
 		4BD9AA8EF57258E675BF2568 /* TileMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59274D318BDC89A0902A6D0F /* TileMath.swift */; };
@@ -104,6 +105,7 @@
 		0431C8B7A2FBC92D55A13239 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		078CE73353DCFF4B9E985827 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		1309E428067B8698ED446E29 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		1D5330028C57F50547BCDDEE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		20C004F47C73C807000828D5 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		2401C4095550DBB350471A16 /* GuidanceScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceScreen.swift; sourceTree = "<group>"; };
 		2C6704B1A72521725D72EAAB /* SpeechAnnouncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechAnnouncer.swift; sourceTree = "<group>"; };
@@ -302,6 +304,7 @@
 			isa = PBXGroup;
 			children = (
 				20C004F47C73C807000828D5 /* AppEnvironment.swift */,
+				1D5330028C57F50547BCDDEE /* Assets.xcassets */,
 				36D90E62621D1DD71237FB81 /* Info.plist */,
 				01FD050FF248629622AB6FEE /* LaunchOptions.swift */,
 				8D77C57F3005A34C0D7F335B /* WhiteoutNavigatorApp.swift */,
@@ -448,6 +451,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3094C893276068AEA656EA8F /* Assets.xcassets in Resources */,
 				CC227F92213CDCBAF243F406 /* InfoPlist.strings in Resources */,
 				6DE940DAA29971F95109B8E1 /* PrivacyInfo.xcprivacy in Resources */,
 			);

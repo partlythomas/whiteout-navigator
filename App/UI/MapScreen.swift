@@ -61,7 +61,7 @@ struct MapScreen: View {
                 }
                 .padding(.leading, 40).padding(.trailing, 8).padding(.bottom, 10)
             }
-            .navigationTitle("Whiteout Navigator")
+            .navigationTitle("Whiteout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

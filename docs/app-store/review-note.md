@@ -4,7 +4,7 @@ Paste into App Store Connect → App Review Information → Notes. English only;
 
 ---
 
-Whiteout Navigator guides skiers to a point they choose on a topographic map, by sound only, when fog or snow means they cannot see. It is a navigation aid, not a safety device. The app shows a safety notice on first launch.
+Whiteout guides skiers to a point they choose on a topographic map, by sound only, when fog or snow means they cannot see. It is a navigation aid, not a safety device. The app shows a safety notice on first launch.
 
 **Why background location (Always).** Users ski with the screen off and the phone in a pocket, often for an hour or more. Guidance only works if the app keeps getting the position and plays turn cues while in the background. Background location runs only while navigation is active. It stops when the user taps Stop or reaches the target, and the blue location indicator is shown the whole time. On the map screen without navigation, the app uses location only while it is open.
 

@@ -1,9 +1,9 @@
-# Whiteout Navigator
+# Whiteout
 
-In a whiteout you cannot see where you are going, and on skis you drift off course within a few hundred metres. The usual fix is to stop again and again to check the compass, the map or a GPS app. Whiteout Navigator lets you keep moving instead: you pick a point on a topographic map, and the app tells you by sound alone when you veer off the straight line to it, which way to turn and when you are back on course. You react to what you hear and never need to stop, take out the phone or look at a screen.
+In a whiteout you cannot see where you are going, and on skis you drift off course within a few hundred metres. The usual fix is to stop again and again to check the compass, the map or a GPS app. Whiteout lets you keep moving instead: you pick a point on a topographic map, and the app tells you by sound alone when you veer off the straight line to it, which way to turn and when you are back on course. You react to what you hear and never need to stop, take out the phone or look at a screen.
 
 > [!WARNING]
-> Whiteout Navigator is a supplement, not a replacement for a map, a compass, training or avalanche safety equipment. It guides you along a **straight-line compass course (kompasskurs)** to the target and knows nothing about the terrain in between: it does not warn about cliffs, sudden drops, cornices, steep slopes, avalanche terrain, open water or crevasses. Plan the route on the map before you go, choose targets so that the straight line between them is safe, and break a long route into short legs. GPS can be wrong or drop out, and batteries die faster in the cold.
+> Whiteout is a supplement, not a replacement for a map, a compass, training or avalanche safety equipment. It guides you along a **straight-line compass course (kompasskurs)** to the target and knows nothing about the terrain in between: it does not warn about cliffs, sudden drops, cornices, steep slopes, avalanche terrain, open water or crevasses. Plan the route on the map before you go, choose targets so that the straight line between them is safe, and break a long route into short legs. GPS can be wrong or drop out, and batteries die faster in the cold.
 
 Spec: `.kiro/specs/create-an-ios-app-for/`.
 
