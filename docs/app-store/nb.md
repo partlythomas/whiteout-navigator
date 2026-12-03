@@ -4,11 +4,11 @@ Utkast for App Store Connect. En person godkjenner endelig tekst og navn. Tegngr
 
 ## Navn [30]
 
-Whiteout Navigator
+Whiteout – Navigasjon
 
 ## Undertittel [30]
 
-Gå på lyd når du ikke ser
+Lydbasert navigasjon
 
 ## Kampanjetekst [170]
 

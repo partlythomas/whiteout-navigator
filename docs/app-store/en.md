@@ -4,11 +4,11 @@ Draft for App Store Connect. A person approves the final wording and the name. C
 
 ## Name [30]
 
-Whiteout Navigator
+Whiteout – Navigation
 
 ## Subtitle [30]
 
-Ski by sound in a whiteout
+Sound-based navigation
 
 ## Promotional text [170]
 
