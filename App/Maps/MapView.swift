@@ -11,6 +11,25 @@ final class TargetAnnotation: NSObject, MKAnnotation {
     }
 }
 
+extension MKMapView {
+    /// Map points per screen point, measured along the screen itself, so it stays the same when
+    /// the map turns. `visibleMapRect` is the north-up box around the turned screen: it grows as
+    /// the map turns (about 2.2x at 90° on a phone), which made the heading line's distances
+    /// change with the heading (#26). 0 before the view has a size.
+    var mapPointsPerScreenPoint: Double {
+        guard bounds.width > 0 else { return 0 }
+        let y = bounds.midY
+        let a = MKMapPoint(convert(CGPoint(x: bounds.minX, y: y), toCoordinateFrom: self))
+        let b = MKMapPoint(convert(CGPoint(x: bounds.maxX, y: y), toCoordinateFrom: self))
+        return hypot(b.x - a.x, b.y - a.y) / Double(bounds.width)
+    }
+
+    /// Metres per screen point at `latitude`; see `mapPointsPerScreenPoint`.
+    func metresPerScreenPoint(atLatitude latitude: Double) -> Double {
+        mapPointsPerScreenPoint * MKMetersPerMapPointAtLatitude(latitude)
+    }
+}
+
 /// One plain polygon over the whole world, drawn under the topo tiles.
 final class TopoBackground: MKPolygon {
     /// Close to OpenTopoMap's own empty land colour, so a missing tile looks like a calm gap.
@@ -341,8 +360,8 @@ struct MapView: UIViewRepresentable {
             }
             // 45% of the screen's short side, so the line looks the same size at every zoom
             // and stays on screen whichever way it points.
-            let metresPerPoint = m.visibleMapRect.size.width / Double(m.bounds.width)
-                * MKMetersPerMapPointAtLatitude(u.latitude)
+            let metresPerPoint = m.metresPerScreenPoint(atLatitude: u.latitude)
+            guard metresPerPoint > 0 else { return }
             let metres = max(10, metresPerPoint * Double(min(m.bounds.width, m.bounds.height)) * 0.45)
             let deg = String(format: "%03d°", Int(h.rounded()) % 360)
             v?.setLine((points: CGFloat(metres / metresPerPoint),
@@ -392,11 +411,7 @@ struct MapView: UIViewRepresentable {
         /// a camera distance, which maps to a different zoom at each latitude, so it is set from
         /// the zoom the map shows now. Measured across the screen, so map rotation does not matter.
         private func limitZoom(_ m: MKMapView) {
-            guard m.bounds.width > 0 else { return }
-            let y = m.bounds.midY
-            let a = MKMapPoint(m.convert(CGPoint(x: 0, y: y), toCoordinateFrom: m))
-            let b = MKMapPoint(m.convert(CGPoint(x: m.bounds.width, y: y), toCoordinateFrom: m))
-            let mapPointsPerPoint = hypot(b.x - a.x, b.y - a.y) / Double(m.bounds.width)
+            let mapPointsPerPoint = m.mapPointsPerScreenPoint
             guard mapPointsPerPoint > 0 else { return }
             let zoom = log2(MKMapSize.world.width / (256 * mapPointsPerPoint))
             let minDistance = m.camera.centerCoordinateDistance * pow(2, zoom - OfflineTileOverlay.maxUserZoom)
@@ -431,9 +446,8 @@ struct MapView: UIViewRepresentable {
                 return
             }
             // Redraw once the marker moved more than half a screen point (was: 5 m at any zoom).
-            let metresPerPoint = m.bounds.width > 0
-                ? m.visibleMapRect.size.width / Double(m.bounds.width) * MKMetersPerMapPointAtLatitude(u.latitude)
-                : 1
+            let measured = m.metresPerScreenPoint(atLatitude: u.latitude)
+            let metresPerPoint = measured > 0 ? measured : 1
             if let (pu, pt) = lineEnds, pt == t,
                !Geo.lineStartMoved(from: Coordinate(lat: pu.latitude, lon: pu.longitude),
                                    to: Coordinate(lat: u.latitude, lon: u.longitude),

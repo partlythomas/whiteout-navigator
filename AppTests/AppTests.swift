@@ -172,3 +172,32 @@ final class EnvironmentTests: XCTestCase {
         XCTAssertTrue(b.flags.safetyNoticeAccepted)
     }
 }
+
+// #26: the heading line's distances come from the map scale, which must not change when the map
+// turns. The drawn line is a fixed share of the screen, so its labels must stay the same too.
+@MainActor
+final class MapScaleTests: XCTestCase {
+    private func map(heading: Double) -> MKMapView {
+        let m = MKMapView(frame: CGRect(x: 0, y: 0, width: 430, height: 932))   // a tall phone
+        let cam = MKMapCamera(lookingAtCenter: CLLocationCoordinate2D(latitude: 61.5, longitude: 8.5),
+                              fromDistance: 3000, pitch: 0, heading: heading)
+        m.setCamera(cam, animated: false)
+        m.layoutIfNeeded()
+        return m
+    }
+
+    func testScaleDoesNotChangeWhenTheMapTurns() {
+        let north = map(heading: 0).metresPerScreenPoint(atLatitude: 61.5)
+        XCTAssertGreaterThan(north, 0)
+        for h in [30.0, 45, 90, 135, 200, 270] {
+            let turned = map(heading: h).metresPerScreenPoint(atLatitude: 61.5)
+            XCTAssertEqual(turned, north, accuracy: north * 0.01, "heading \(h)")
+        }
+    }
+
+    /// The old scale (the north-up box around the screen) grows as the map turns: this is the bug.
+    func testOldScaleGrewWhenTheMapTurned() {
+        func old(_ m: MKMapView) -> Double { m.visibleMapRect.size.width / Double(m.bounds.width) }
+        XCTAssertGreaterThan(old(map(heading: 90)), old(map(heading: 0)) * 1.5)
+    }
+}
