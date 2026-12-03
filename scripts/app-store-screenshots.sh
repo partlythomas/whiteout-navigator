@@ -25,10 +25,11 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 # A clean status bar: 9:41, full battery, full signal.
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiBars 3
-trap 'xcrun simctl status_bar "$UDID" clear' EXIT
-# A position south-west of the seeded target, so the map shows the arrow, the line and the distance.
+trap 'xcrun simctl status_bar "$UDID" clear; xcrun simctl location "$UDID" clear' EXIT
+# A slowly moving position south-west of the seeded target, heading north-east: the map then
+# shows the arrow, the heading line and the line to the target.
 xcrun simctl privacy "$UDID" grant location-always com.partlythomas.whiteoutnavigator 2>/dev/null || true
-xcrun simctl location "$UDID" set 61.505,8.505
+xcrun simctl location "$UDID" start --speed=1.5 61.5000,8.4950 61.5080,8.5080 61.5160,8.5210
 
 rm -rf "$OUT/en" "$OUT/nb"
 TEST_RUNNER_STORE_SCREENSHOT_DIR="$OUT" xcodebuild test \
