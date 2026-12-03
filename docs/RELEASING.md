@@ -28,6 +28,10 @@ The version comes from the commit messages, not from a file.
 - [ ] The safety notice and the App Store texts still say it is a helper, not a safety device.
 - [ ] The map credits and Apple's Legal link are visible on the map screen.
 
+## Store screenshots
+
+Run `scripts/app-store-screenshots.sh`. It needs the internet for the map tiles. It takes the map with a target, aiming with the heading line before a target is set, navigation, offline maps and settings in English and Norwegian, at the 6.9-inch size App Store Connect asks for, and saves them in `docs/app-store/screenshots/en/` and `docs/app-store/screenshots/nb/`. The status bar is set to 9:41 with full battery and signal, and the position moves slowly so the heading line shows. Upload them in App Store Connect under the version's screenshots **(person)**.
+
 ## 3. Build and upload **(person)**
 
 1. Check out the release tag: `git checkout <version>`.

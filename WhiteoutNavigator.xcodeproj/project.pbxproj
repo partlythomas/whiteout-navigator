@@ -37,6 +37,7 @@
 		A39D9CF181426889762F1C01 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5B85A988CB56ECC2E2F1B4 /* Persistence.swift */; };
 		ABDDB8D16942F895BE0AC8BD /* TestSoundsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E7B1A0D304CAA6CA7EBFEE /* TestSoundsScreen.swift */; };
 		AC4381B8EAE7D2EC2058BD87 /* WhiteoutNavigatorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */; };
+		AD17EAFC2C221A1A93129DFB /* AppStoreScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1500693E7E50D9835A1F711 /* AppStoreScreenshots.swift */; };
 		B280764C35D65BB24B611CC4 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA4F2A8E9B5FC1008CE4A05 /* Language.swift */; };
 		B9A315668091D701FB1ADDE6 /* SpeechAnnouncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C6704B1A72521725D72EAAB /* SpeechAnnouncer.swift */; };
 		BEAC073FCEB4B23981B1C19D /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E0286BE7384C9DD8092C73 /* LocationService.swift */; };
@@ -140,6 +141,7 @@
 		D9789BFA58F1322759197F7C /* TileDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileDownloader.swift; sourceTree = "<group>"; };
 		E5C4A84BEE021F7ECA9181B9 /* AudioOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutput.swift; sourceTree = "<group>"; };
 		F11870AA4EAC955B5B34A7E6 /* ToneSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSynth.swift; sourceTree = "<group>"; };
+		F1500693E7E50D9835A1F711 /* AppStoreScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreScreenshots.swift; sourceTree = "<group>"; };
 		F3EC3E9324C4606EEE14654D /* SampleCombiner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleCombiner.swift; sourceTree = "<group>"; };
 		FFFCD84254DCC4E5D9AD00A7 /* SimulationScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationScenario.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -253,6 +255,7 @@
 		C0610013554633AE0459624E /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				F1500693E7E50D9835A1F711 /* AppStoreScreenshots.swift */,
 				AA8C1C01C1BEDCCA83495894 /* ReadmeScreenshots.swift */,
 				7CB96976B306DE614A40C269 /* WhiteoutNavigatorUITests.swift */,
 			);
@@ -513,6 +516,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD17EAFC2C221A1A93129DFB /* AppStoreScreenshots.swift in Sources */,
 				7F7DD15CEA66D48DE03815C3 /* ReadmeScreenshots.swift in Sources */,
 				AC4381B8EAE7D2EC2058BD87 /* WhiteoutNavigatorUITests.swift in Sources */,
 			);

@@ -11,6 +11,10 @@ enum LaunchOptions {
     static let seedTarget = "-seedTarget"
     /// Like -uiTesting with a target and an area, but with live OpenTopoMap tiles: for README screenshots.
     static let screenshots = "-screenshots"
+    /// App Store screenshots: like -screenshots, and the yellow "Simulation" label is hidden.
+    static let storeScreenshots = "-storeScreenshots"
+
+    static var hidesSimulationLabel: Bool { ProcessInfo.processInfo.arguments.contains(storeScreenshots) }
 
     static let seedTargetCoordinate = Coordinate(lat: 61.52, lon: 8.52)
 }
