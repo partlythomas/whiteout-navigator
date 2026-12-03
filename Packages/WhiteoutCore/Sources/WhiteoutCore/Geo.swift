@@ -45,6 +45,12 @@ public enum Geo {
         return d
     }
 
+    /// True when a line drawn from `drawn` would visibly miss `now` on the map: they are more
+    /// than half a screen point apart at this zoom. Map lines start at the position marker (#15).
+    public static func lineStartMoved(from drawn: Coordinate, to now: Coordinate, metresPerPoint: Double) -> Bool {
+        distance(drawn, now) > metresPerPoint * 0.5
+    }
+
     public static func normalize360(_ d: Double) -> Double {
         let r = d.truncatingRemainder(dividingBy: 360)
         return r < 0 ? r + 360 : r

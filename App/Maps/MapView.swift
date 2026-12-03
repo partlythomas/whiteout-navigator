@@ -147,6 +147,8 @@ struct MapView: UIViewRepresentable {
         private var lineEnds: (CLLocationCoordinate2D, Coordinate)?
         private var centred = false
         private var headingKey: String?
+        /// Where and which way the heading line was last drawn from.
+        private var headingDrawn: (start: Coordinate, heading: Double)?
         init(_ p: MapView) { parent = p }
 
         @objc func longPress(_ g: UILongPressGestureRecognizer) {
@@ -245,6 +247,7 @@ struct MapView: UIViewRepresentable {
 
         func mapViewDidChangeVisibleRegion(_ m: MKMapView) {
             refreshHeading(m)
+            refreshLine(m)        // zooming in can make an old start point visibly off
             if let v = m.view(for: m.userLocation) as? PositionArrowView {
                 v.point(heading: parent.heading, mapHeading: m.camera.heading)
             }
@@ -266,13 +269,20 @@ struct MapView: UIViewRepresentable {
             let metresPerPoint = m.visibleMapRect.size.width / Double(m.bounds.width)
                 * MKMetersPerMapPointAtLatitude(u.latitude)
             let metres = max(10, metresPerPoint * Double(min(m.bounds.width, m.bounds.height)) * 0.45)
-            let key = "\(Int((h / 2).rounded()))|\(Int((log(metres) * 40).rounded()))|\(parent.lang.rawValue)|"
-                + String(format: "%.4f,%.4f", u.latitude, u.longitude)
-            guard key != headingKey else { return }
+            // Redraw when the length or language changed, the heading turned more than half a
+            // degree, or the marker moved more than half a screen point: the line must leave the
+            // middle of the arrow at every zoom (#15). It used to wait for ~10 m and 2 degrees.
+            let me = Coordinate(lat: u.latitude, lon: u.longitude)
+            let key = "\(Int((log(metres) * 40).rounded()))|\(parent.lang.rawValue)"
+            if key == headingKey, let d = headingDrawn,
+               abs(Geo.courseError(heading: d.heading, bearing: h)) <= 0.5,
+               !Geo.lineStartMoved(from: d.start, to: me, metresPerPoint: metresPerPoint) {
+                return
+            }
             headingKey = key
+            headingDrawn = (me, h)
             m.overlays.compactMap { $0 as? HeadingLine }.forEach { m.removeOverlay($0) }
             m.annotations.compactMap { $0 as? HeadingLabelAnnotation }.forEach { m.removeAnnotation($0) }
-            let me = Coordinate(lat: u.latitude, lon: u.longitude)
             let mid = Geo.destination(from: me, bearing: h, metres: metres / 2)
             let end = Geo.destination(from: me, bearing: h, metres: metres)
             DispatchQueue.main.async { self.parent.onHeadingLineEnd((end, metres, h)) }
@@ -286,6 +296,7 @@ struct MapView: UIViewRepresentable {
         private func clearHeadingLine(_ m: MKMapView) {
             guard headingKey != nil else { return }
             headingKey = nil
+            headingDrawn = nil
             DispatchQueue.main.async { self.parent.onHeadingLineEnd(nil) }
             m.overlays.compactMap { $0 as? HeadingLine }.forEach { m.removeOverlay($0) }
             m.annotations.compactMap { $0 as? HeadingLabelAnnotation }.forEach { m.removeAnnotation($0) }
@@ -313,8 +324,14 @@ struct MapView: UIViewRepresentable {
                 }
                 return
             }
+            // Redraw once the marker moved more than half a screen point (was: 5 m at any zoom).
+            let metresPerPoint = m.bounds.width > 0
+                ? m.visibleMapRect.size.width / Double(m.bounds.width) * MKMetersPerMapPointAtLatitude(u.latitude)
+                : 1
             if let (pu, pt) = lineEnds, pt == t,
-               Geo.distance(Coordinate(lat: pu.latitude, lon: pu.longitude), Coordinate(lat: u.latitude, lon: u.longitude)) < 5 {
+               !Geo.lineStartMoved(from: Coordinate(lat: pu.latitude, lon: pu.longitude),
+                                   to: Coordinate(lat: u.latitude, lon: u.longitude),
+                                   metresPerPoint: metresPerPoint) {
                 return
             }
             m.overlays.compactMap { $0 as? MKPolyline }.filter { !($0 is HeadingLine) }.forEach { m.removeOverlay($0) }

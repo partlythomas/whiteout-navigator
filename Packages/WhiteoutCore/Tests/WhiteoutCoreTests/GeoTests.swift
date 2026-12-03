@@ -47,4 +47,13 @@ func near(_ a: Double, _ b: Double, _ tol: Double) -> Bool { abs(a - b) <= tol }
         #expect(Language.english.formatDistance(100, units: .imperial) == "328 ft")
         #expect(Language.english.formatDistance(1609.344, units: .imperial) == "1.00 mi")
     }
+    // #15: at 1 m per point a 3 m move is visible, so the line must be redrawn from the
+    // marker; the old rule waited for about 10 m. Zoomed out (20 m per point) it is not.
+    @Test func lineStartMovedFollowsTheZoom() {
+        let a = Coordinate(lat: 61.5, lon: 8.5)
+        let b = Geo.destination(from: a, bearing: 45, metres: 3)
+        #expect(Geo.lineStartMoved(from: a, to: b, metresPerPoint: 1))
+        #expect(!Geo.lineStartMoved(from: a, to: b, metresPerPoint: 20))
+        #expect(!Geo.lineStartMoved(from: a, to: a, metresPerPoint: 0.1))
+    }
 }
