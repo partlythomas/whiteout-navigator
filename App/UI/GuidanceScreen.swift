@@ -14,7 +14,7 @@ struct GuidanceScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 20) {
-                if let phase = env.controller.simPhase {
+                if let phase = env.controller.simPhase, !LaunchOptions.hidesSimulationLabel {
                     Text(env.t("Simulation", "Simulering") + ": " + phase.label(env.lang))
                         .accessibilityIdentifier("simulationPhase")
                         .font(.headline).foregroundStyle(.black)
