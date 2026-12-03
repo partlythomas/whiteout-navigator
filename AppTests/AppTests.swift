@@ -35,7 +35,7 @@ final class OfflineOverlayTests: XCTestCase {
     func testSettings() {
         let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.notConnectedToInternet) })
         XCTAssertTrue(o.canReplaceMapContent, "Apple's map must never show under the topo map")
-        XCTAssertEqual(o.maximumZ, 22, "zooms past OpenTopoMap's last one are drawn enlarged, not left to Apple's map")
+        XCTAssertEqual(o.maximumZ, 25, "zooms past OpenTopoMap's last one are drawn enlarged, not left to Apple's map")
     }
 
     func testDownloadedAreaWinsWithoutNetwork() throws {
@@ -109,6 +109,51 @@ final class OfflineOverlayTests: XCTestCase {
         let (d, e) = load(o, z: 13, x: 1, y: 1)
         XCTAssertNil(d)
         XCTAssertNotNil(e)
+    }
+
+    // #18: deep zoom tiles that share one server tile fetch it once, and all of them get a picture.
+    func testDeepTilesShareOneFetchOfTheirServerTile() {
+        final class Count: @unchecked Sendable {
+            private let lock = NSLock(); private var n = 0
+            func add() { lock.withLock { n += 1 } }
+            var value: Int { lock.withLock { n } }
+        }
+        let asked = Count()
+        let tile = png()
+        let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in
+            asked.add()
+            try await Task.sleep(nanoseconds: 200_000_000)   // slow network: all four wait at once
+            return tile
+        })
+        let done = expectation(description: "tiles"); done.expectedFulfillmentCount = 4
+        let got = Count()
+        for (x, y) in [(400, 800), (401, 800), (400, 801), (403, 803)] {    // all inside z17 (100, 200)
+            o.loadTile(at: MKTileOverlayPath(x: x, y: y, z: 19, contentScaleFactor: 1)) { d, _ in
+                if d != nil { got.add() }
+                done.fulfill()
+            }
+        }
+        wait(for: [done], timeout: 3)
+        XCTAssertEqual(asked.value, 1)
+        XCTAssertEqual(got.value, 4)
+    }
+
+    // #18: a tile that failed online is reported, so the map asks for it again later.
+    func testFailedOnlineLoadAsksForARetry() {
+        let o = OfflineTileOverlay(areas: store(), cache: store(), fetch: { _ in throw URLError(.timedOut) })
+        let asked = expectation(description: "retry asked")
+        o.onLoadFailed = { asked.fulfill() }
+        let (d, e) = load(o, z: 13, x: 1, y: 1)
+        XCTAssertNil(d)
+        XCTAssertNotNil(e)
+        wait(for: [asked], timeout: 1)
+    }
+
+    // #16: the overlay serves deeper than the map can be pinched, plus the zoom MapKit adds on
+    // 3x screens, so MapKit never runs out of topo tiles and draws its own map.
+    func testOverlayServesPastTheDeepestUserZoom() {
+        XCTAssertGreaterThanOrEqual(Double(OfflineTileOverlay.maxDisplayZoom), OfflineTileOverlay.maxUserZoom + 3)
+        XCTAssertLessThanOrEqual(OfflineTileOverlay.maxDisplayZoom, TileMath.maxOnlineZoom + OfflineTileOverlay.overzoomLevels)
     }
 }
 

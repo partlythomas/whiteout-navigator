@@ -11,6 +11,18 @@ final class TargetAnnotation: NSObject, MKAnnotation {
     }
 }
 
+/// One plain polygon over the whole world, drawn under the topo tiles.
+final class TopoBackground: MKPolygon {
+    /// Close to OpenTopoMap's own empty land colour, so a missing tile looks like a calm gap.
+    static let colour = UIColor(red: 0.95, green: 0.94, blue: 0.92, alpha: 1)
+    static func world() -> TopoBackground {
+        let w = MKMapRect.world
+        var pts = [MKMapPoint(x: w.minX, y: w.minY), MKMapPoint(x: w.maxX, y: w.minY),
+                   MKMapPoint(x: w.maxX, y: w.maxY), MKMapPoint(x: w.minX, y: w.maxY)]
+        return TopoBackground(points: &pts, count: pts.count)
+    }
+}
+
 /// My position on the map: the yellow navigation arrow, turned to my heading, with the heading
 /// line drawn inside the same view. MapKit moves this one view on every location update, so the
 /// line can never lag behind or start beside the arrow, even when a weak GPS signal jumps (#23).
@@ -181,6 +193,9 @@ struct MapView: UIViewRepresentable {
                                               action: #selector(Coordinator.longPress(_:)))
         lp.minimumPressDuration = 0.5
         m.addGestureRecognizer(lp)
+        // Under the topo tiles: where a tile is missing or still loading, this plain colour
+        // shows, never Apple's map (#16).
+        m.insertOverlay(TopoBackground.world(), at: 0, level: .aboveLabels)
         return m
     }
 
@@ -203,7 +218,11 @@ struct MapView: UIViewRepresentable {
         if existing.isEmpty || context.coordinator.lastVersion != areasVersion {
             context.coordinator.lastVersion = areasVersion
             existing.forEach { m.removeOverlay($0) }
-            m.addOverlay(OfflineTileOverlay(areas: store, cache: cache, fetch: tileFetch), level: .aboveLabels)
+            let o = OfflineTileOverlay(areas: store, cache: cache, fetch: tileFetch)
+            o.onLoadFailed = { [weak coordinator = context.coordinator, weak m] in
+                DispatchQueue.main.async { if let m { coordinator?.retryTilesSoon(m) } }
+            }
+            m.addOverlay(o, level: .aboveLabels)
         }
 
         // Pin: only touched when the target or its label actually changes.
@@ -225,6 +244,9 @@ struct MapView: UIViewRepresentable {
         var lastTitle = ""
         private var lineEnds: (CLLocationCoordinate2D, Coordinate)?
         private var centred = false
+        /// Tile retry after a failed load: one pending at a time, waiting longer after each try.
+        private var retryPending = false
+        private var retryRound = 0
         private var headingKey: String?
         /// Where and which way the heading line was last drawn from.
         private var headingDrawn: (start: Coordinate, heading: Double)?
@@ -238,6 +260,12 @@ struct MapView: UIViewRepresentable {
 
         func mapView(_ m: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let t = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: t) }
+            if let b = overlay as? TopoBackground {
+                let r = MKPolygonRenderer(polygon: b)
+                r.fillColor = TopoBackground.colour
+                r.lineWidth = 0
+                return r
+            }
             if let l = overlay as? MKPolyline {
                 let r = MKPolylineRenderer(polyline: l)
                 r.strokeColor = .systemRed; r.lineWidth = 2; r.lineDashPattern = [5, 5]
@@ -348,6 +376,8 @@ struct MapView: UIViewRepresentable {
 
         /// Reports the visible area once a pan or zoom ends, not on every frame.
         func mapView(_ m: MKMapView, regionDidChangeAnimated animated: Bool) {
+            limitZoom(m)
+            retryRound = 0
             let r = m.region
             let region = MapRegion(centerLat: r.center.latitude, centerLon: r.center.longitude,
                                    spanLat: r.span.latitudeDelta, spanLon: r.span.longitudeDelta)
@@ -355,6 +385,38 @@ struct MapView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.onRegionChange(region)
                 self.parent.onRotationChange(heading)
+            }
+        }
+
+        /// Keeps the user from pinching past `OfflineTileOverlay.maxUserZoom`. MapKit's zoom limit is
+        /// a camera distance, which maps to a different zoom at each latitude, so it is set from
+        /// the zoom the map shows now. Measured across the screen, so map rotation does not matter.
+        private func limitZoom(_ m: MKMapView) {
+            guard m.bounds.width > 0 else { return }
+            let y = m.bounds.midY
+            let a = MKMapPoint(m.convert(CGPoint(x: 0, y: y), toCoordinateFrom: m))
+            let b = MKMapPoint(m.convert(CGPoint(x: m.bounds.width, y: y), toCoordinateFrom: m))
+            let mapPointsPerPoint = hypot(b.x - a.x, b.y - a.y) / Double(m.bounds.width)
+            guard mapPointsPerPoint > 0 else { return }
+            let zoom = log2(MKMapSize.world.width / (256 * mapPointsPerPoint))
+            let minDistance = m.camera.centerCoordinateDistance * pow(2, zoom - OfflineTileOverlay.maxUserZoom)
+            let current = m.cameraZoomRange.minCenterCoordinateDistance
+            guard abs(minDistance - current) > current * 0.05,
+                  let range = MKMapView.CameraZoomRange(minCenterCoordinateDistance: minDistance) else { return }
+            m.setCameraZoomRange(range, animated: true)
+        }
+
+        /// MapKit never asks again for a tile that failed. Some time after a failure the tiles
+        /// are reloaded, waiting longer each round until the map is moved (#18).
+        func retryTilesSoon(_ m: MKMapView) {
+            guard !retryPending, OfflineTileOverlay.reachability.isOnline else { return }
+            retryPending = true
+            let delay = min(60, 5 * pow(2, Double(retryRound)))
+            retryRound += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak m] in
+                self?.retryPending = false
+                guard let m, let o = m.overlays.first(where: { $0 is OfflineTileOverlay }) else { return }
+                (m.renderer(for: o) as? MKTileOverlayRenderer)?.reloadData()
             }
         }
 
