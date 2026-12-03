@@ -22,7 +22,8 @@ final class ReadmeScreenshots: XCTestCase {
     private func launch(language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-screenshots", "-AppleLanguages", "(\(language))",
-                               "-AppleLocale", language == "en" ? "en_GB" : "nb_NO"]
+                               "-AppleLocale", language == "en" ? "en_GB" : "nb_NO",
+                               "-AppleMetricUnits", "YES", "-AppleMeasurementUnits", "Centimeters"]
         app.launch()
         return app
     }
@@ -34,10 +35,20 @@ final class ReadmeScreenshots: XCTestCase {
     func testCaptureScreens() throws {
         let app = launch()
 
-        // 1. Map with a target, once the topo tiles have loaded.
+        // 1. Map with a target, once the topo tiles have loaded. With a moving position
+        //    (see the README) it also shows the arrow and the heading line.
         XCTAssertTrue(app.buttons["startNavigation"].waitForExistence(timeout: 10))
         sleep(6)
         try save("map")
+
+        // 1b. No target yet: aim with the heading line, "Set target" at its end. Needs a heading.
+        app.buttons["clearTarget"].tap()
+        let setTarget = app.buttons["targetAtLineEnd"]
+        if setTarget.waitForExistence(timeout: 10) {
+            sleep(2)
+            try save("aim")
+            setTarget.tap()
+        }
 
         // 2. Offline maps.
         app.buttons["offlineMapsButton"].firstMatch.tap()
