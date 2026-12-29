@@ -112,7 +112,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func usesGPSCourseWhenMoving() {
         var e = GuidanceEngine()
         let s = Sample(time: at(0), position: start, speed: 1, course: 0, compassHeading: 90, compassAccuracy: 5)
-        #expect(run(&e, s).isEmpty)  // GPS course 0 is on course; the compass 90 is ignored
+        #expect(run(&e, s) == [.onCourseTick])
     }
     @Test func usesCompassWhenSlow() {
         var e = GuidanceEngine()
@@ -137,7 +137,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func speedThresholdIsInclusive() {
         var e = GuidanceEngine()
         let s = Sample(time: at(0), position: start, speed: 0.5, course: 0)
-        #expect(run(&e, s).isEmpty)  // course 0 is used, so on course
+        #expect(run(&e, s) == [.onCourseTick])
     }
 }
 
@@ -152,7 +152,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(firstCue(err: -20) == .turn(.left, .small))
     }
     @Test func boundaries() {
-        #expect(firstCue(err: 9.9) == nil)
+        #expect(firstCue(err: 9.9) == .onCourseTick)
         #expect(firstCue(err: 10.5) == .turn(.right, .small))
         #expect(firstCue(err: 29.5) == .turn(.right, .small))
         #expect(firstCue(err: 30.5) == .turn(.right, .medium))
@@ -163,7 +163,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(firstCue(err: -151) == .turnAround)
     }
     @Test func customDeadBand() {
-        #expect(firstCue(err: 20, band: 25) == nil)
+        #expect(firstCue(err: 20, band: 25) == .onCourseTick)
         #expect(firstCue(err: 8, band: 5) == .turn(.right, .small))
     }
     @Test func repeatIntervals() {
@@ -186,22 +186,16 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(run(&e, moving(40, err: 0)) == [.onCourseTick])
         #expect(run(&e, moving(45, err: 0)).isEmpty)
     }
-    @Test func onCourseTickOnlyAfterCorrectionAndOnlyOnce() {
+    @Test func tickEveryTenSecondsAndBackOnCourseOnlyAfterATurnCue() {
         var e = GuidanceEngine()
-        // On course from the start: no correction came before, so no tick.
-        for t in stride(from: 0.0, through: 60, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
-        // Deviate, get corrected, come back: one tick, then silence.
-        // (a deviation must hold 2 s before the turn cue, #37)
-        #expect(run(&e, moving(70, err: 30)).isEmpty)
-        #expect(run(&e, moving(72, err: 30)).count == 1)  // a turn cue (heading is smoothed)
-        #expect((73...75).flatMap { run(&e, moving(Double($0), err: 0)) } == [.backOnCourse])
-        #expect(run(&e, moving(86, err: 0)) == [.onCourseTick])
-        for t in stride(from: 90.0, through: 200, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
-        // A new deviation and correction re-arms the tick.
-        #expect(run(&e, moving(210, err: -30)).isEmpty)
-        #expect(run(&e, moving(212, err: -30)).count == 1)
-        #expect((213...215).flatMap { run(&e, moving(Double($0), err: 0)) } == [.backOnCourse])
-        #expect(run(&e, moving(226, err: 0)) == [.onCourseTick])
+        // On course: the tick repeats every 10 s.
+        let ticks = stride(from: 0.0, through: 30, by: 1).flatMap { run(&e, moving($0, err: 0)) }
+        #expect(ticks == [.onCourseTick, .onCourseTick, .onCourseTick, .onCourseTick])
+        // Deviate for 2 s (#37), get a turn cue, come back: "back on course" once (#38).
+        #expect(run(&e, moving(31, err: 30)).isEmpty)
+        #expect(run(&e, moving(33, err: 30)).count == 1)
+        #expect((34...36).flatMap { run(&e, moving(Double($0), err: 0)) } == [.backOnCourse])
+        #expect(run(&e, moving(47, err: 0)) == [.onCourseTick])
     }
     @Test func shortJitterBlipPlaysNothing() {
         // On course, then one 1 s blip off course (GPS jitter), then back: no sound at all (#37)
@@ -293,14 +287,14 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(count(xs, on(10)) == [19])
     }
     @Test func toleratesPositionJitterAndSpeedSpikes() {
-        // positions wander up to ~8 m around one spot; reported speed spikes to 1.2 m/s
+        // positions wander up to ~8 m around one spot; reported speed spikes to 0.7 m/s
         let offsets: [(Double, Double)] = [(0, 0), (4, -3), (-6, 2), (7, 5), (-3, -8), (5, 1), (-7, -2), (2, 6)]
         let xs: [Sample] = (0...40).map { t in
             let (dn, de) = offsets[t % offsets.count]
             let p = Coordinate(lat: start.lat + dn / 111_195,
                                lon: start.lon + de / (111_195 * cos(start.lat * .pi / 180)))
             return Sample(time: at(Double(t)), position: p, horizontalAccuracy: 8,
-                          speed: t % 3 == 0 ? 1.2 : 0.3, compassHeading: 0, compassAccuracy: 5)
+                          speed: t % 3 == 0 ? 0.7 : 0.3, compassHeading: 0, compassAccuracy: 5)
         }
         #expect(count(xs, on(10)) == [10, 20, 30, 40])
     }
@@ -317,6 +311,14 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         let xs: [Sample] = (0...90).map { t in
             Sample(time: at(Double(t)), position: Coordinate(lat: start.lat + Double(t) / 111_195, lon: start.lon),
                    horizontalAccuracy: 5, speed: 1, course: 0)
+        }
+        #expect(count(xs, on(15)).isEmpty)
+    }
+    @Test func walkingNeverCountsAsStill() {
+        // 1.3 m/s walk with poor GPS (20 m): the circle is wide, but walking speed is not still
+        let xs: [Sample] = (0...90).map { t in
+            Sample(time: at(Double(t)), position: Coordinate(lat: start.lat + 1.3 * Double(t) / 111_195, lon: start.lon),
+                   horizontalAccuracy: 20, speed: 1.3, course: 0)
         }
         #expect(count(xs, on(15)).isEmpty)
     }

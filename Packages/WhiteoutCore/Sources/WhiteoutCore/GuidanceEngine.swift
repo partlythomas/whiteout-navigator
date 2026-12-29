@@ -13,7 +13,7 @@ public struct GuidanceEngine {
     static let smoothing = 0.5
     static let stillRadius = 10.0      // metres
     static let stillRadiusMax = 25.0   // metres, when GPS accuracy is poor
-    static let stillMaxSpeed = 1.5     // m/s; reported speed above this is real skiing, not jitter
+    static let stillMaxSpeed = 0.8     // m/s; walking is about 1.3, GPS jitter while standing stays below
     static let stillAnchorFixes = 3    // fixes averaged into the still anchor before it is fixed in place
     static let signalLostRepeatSeconds = 30.0
     static let arrivalFixes = 2        // consecutive accurate fixes inside the radius
@@ -33,7 +33,7 @@ public struct GuidanceEngine {
     private var deviationSince: Date?   // first sample outside the dead band, not yet confirmed
     private var lastTurnCue: Date?
     private var lastTick: Date?
-    private var tickArmed = false   // a correction (turn) cue came since the last on-course tick
+    private var corrected = false   // a turn cue played since guidance last left the dead band
     private var smoothX: Double?
     private var smoothY = 0.0
     private var stillSince: Date?
@@ -189,24 +189,23 @@ public struct GuidanceEngine {
 
         // 7. Cues (R4.2 - R4.7)
         if inDeadBand {
-            if backOnCourse {
+            if backOnCourse, corrected {
+                // "Back on course" confirms a correction, so it plays only after a turn cue (#38).
+                corrected = false
                 cues.append(.backOnCourse)
                 lastTick = now
-            } else if tickArmed, lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
-                // The on-course tick confirms a correction. Once it has played it stays silent
-                // until the skier has deviated and been corrected again.
-                tickArmed = false
+            } else if lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
                 lastTick = now
                 cues.append(.onCourseTick)
             }
         } else if a > Self.turnAroundDegrees {
-            if Self.due(lastTurnCue, now, 3.0) { lastTurnCue = now; tickArmed = true; cues.append(.turnAround) }
+            if Self.due(lastTurnCue, now, 3.0) { lastTurnCue = now; corrected = true; cues.append(.turnAround) }
         } else {
             let urgency: Urgency = a < 30 ? .small : (a < 60 ? .medium : .large)
             let gap: Double = urgency == .small ? 2.5 : (urgency == .medium ? 1.5 : 0.8)
             if Self.due(lastTurnCue, now, gap) {
                 lastTurnCue = now
-                tickArmed = true
+                corrected = true
                 cues.append(.turn(err < 0 ? .left : .right, urgency))
             }
         }
