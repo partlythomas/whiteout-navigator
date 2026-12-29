@@ -14,6 +14,8 @@ struct WhiteoutNavigatorApp: App {
         .onChange(of: scenePhase) { _, phase in
             // One small write when leaving the app; nothing while panning or navigating (R1.1).
             if phase == .background { env.saveMapRegion() }
+            // Compass course cues only while the app is on screen (screen locked = pocket).
+            env.controller.isOnScreen = phase == .active
         }
     }
 }

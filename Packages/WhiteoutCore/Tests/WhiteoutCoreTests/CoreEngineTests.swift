@@ -120,6 +120,23 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         let s = Sample(time: at(0), position: start, speed: 0.2, course: 90, compassHeading: 340, compassAccuracy: 5)
         #expect(run(&e, s) == [.turn(.right, .small)])
     }
+    @Test func compassIsQuietOffScreen() {
+        // Standing, compass says 20 deg off course: a turn cue on screen, nothing in a pocket.
+        let slow = Sample(time: at(0), position: start, speed: 0.2, course: 90, compassHeading: 340, compassAccuracy: 5)
+        var onScreen = GuidanceEngine()
+        #expect(onScreen.process(slow, target: target, settings: GuidanceSettings()) == [.turn(.right, .small)])
+        var pocket = GuidanceEngine()
+        #expect(pocket.process(slow, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+        // A bad compass is not reported off screen either, since it is not in use.
+        let bad = Sample(time: at(0), position: start, speed: 0, compassHeading: 10, compassAccuracy: 40)
+        var pocket2 = GuidanceEngine()
+        #expect(pocket2.process(bad, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+    }
+    @Test func gpsCourseStillGuidesOffScreen() {
+        var e = GuidanceEngine()
+        let moving = Sample(time: at(0), position: start, speed: 2, course: 40, compassHeading: 0, compassAccuracy: 5)
+        #expect(e.process(moving, target: target, settings: GuidanceSettings(), compassCues: false).count == 1)
+    }
     @Test func unreliableCompassThrottled() {
         var e = GuidanceEngine()
         func bad(_ t: Double) -> Sample {
@@ -273,11 +290,11 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func offByDefault() {
         #expect(count((0...40).map { still(Double($0)) }, GuidanceSettings()).isEmpty)
     }
-    @Test func firesEveryInterval() {
-        #expect(count((0...35).map { still(Double($0)) }, on(10)) == [10, 20, 30])
+    @Test func firesOncePerStop() {
+        #expect(count((0...35).map { still(Double($0)) }, on(10)) == [10])
     }
     @Test func otherInterval() {
-        #expect(count((0...65).map { still(Double($0)) }, on(30)) == [30, 60])
+        #expect(count((0...65).map { still(Double($0)) }, on(30)) == [30])
     }
     @Test func movingResetsTheTimer() {
         // still at `start` for 8 s, ski 30 m north, then stand still again from 10 s
@@ -298,7 +315,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
             return Sample(time: at(Double(t)), position: p, horizontalAccuracy: 8,
                           speed: t % 3 == 0 ? 0.7 : 0.3, compassHeading: 0, compassAccuracy: 5)
         }
-        #expect(count(xs, on(10)) == [10, 20, 30, 40])
+        #expect(count(xs, on(10)) == [10])
     }
     @Test func skiingNeverCountsAsStill() {
         // 2 m/s straight line: leaves the 10 m circle every 5 s
@@ -316,6 +333,28 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         }
         #expect(count(xs, on(15)).isEmpty)
     }
+    @Test func breakIsQuietUntilMovingOn() {
+        // Standing facing 40 deg off course: turn cues until the signal, then quiet (break).
+        var s = on(5)
+        s.deadBandDegrees = 10
+        var e = GuidanceEngine()
+        func standing(_ t: Double) -> Sample {
+            Sample(time: at(t), position: start, speed: 0, compassHeading: 40, compassAccuracy: 5)
+        }
+        var after: [Cue] = []
+        var sawStill = false
+        for t in 0...30 {
+            let cues = e.process(standing(Double(t)), target: target, settings: s)
+            if sawStill { after += cues }
+            if cues.contains(.standingStill) { sawStill = true }
+        }
+        #expect(sawStill)
+        #expect(after.isEmpty)
+        // Ski off 30 m toward the target: guidance starts again.
+        let moved = Coordinate(lat: start.lat + 30 / 111_195, lon: start.lon)
+        let back = e.process(Sample(time: at(31), position: moved, speed: 3, course: 40), target: target, settings: s)
+        #expect(back.contains { if case .turn = $0 { true } else { false } })
+    }
     @Test func walkingNeverCountsAsStill() {
         // 1.3 m/s walk with poor GPS (20 m): the circle is wide, but walking speed is not still
         let xs: [Sample] = (0...90).map { t in
@@ -325,7 +364,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(count(xs, on(15)).isEmpty)
     }
     @Test func unknownSpeedUsesPosition() {
-        #expect(count((0...10).map { still(Double($0), speed: -1) }, on(5)) == [5, 10])
+        #expect(count((0...10).map { still(Double($0), speed: -1) }, on(5)) == [5])
     }
     @Test func worksWithoutCompass() {
         var e = GuidanceEngine()

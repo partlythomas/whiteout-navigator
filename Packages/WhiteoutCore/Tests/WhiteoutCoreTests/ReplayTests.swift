@@ -66,8 +66,14 @@ import Foundation
         #expect(has(.correct1) { $0 == .backOnCourse })
         #expect(has(.overshootLeft) { $0 == .turn(.right, .medium) })
         #expect(has(.breakTurning) { $0 == .turn(.left, .large) })       // facing 100 deg right of it
-        #expect(has(.breakTurning) { $0 == .backOnCourse })              // turned to the course
         #expect(has(.breakTurning) { $0 == .standingStill })             // jitter did not reset it
+        #expect(log.filter { $0.1 == .standingStill }.count == 1)        // once per stop
+        // After the signal the break is quiet: no turn or on-course sounds until moving on.
+        let i = log.firstIndex { $0.1 == .standingStill }!
+        let quiet = log[(i + 1)...].prefix { $0.0 == .breakTurning || $0.0 == .compassDisturbed }
+        #expect(!quiet.contains { c in
+            switch c.1 { case .turn, .turnAround, .backOnCourse, .onCourseTick: return true; default: return false }
+        })
         #expect(has(.compassDisturbed) { $0 == .directionUnreliable })
         #expect(has(.wrongWay) { $0 == .turnAround })
         #expect(has(.hardTurn) { $0 == .turn(.right, .large) })

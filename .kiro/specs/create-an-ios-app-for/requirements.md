@@ -78,10 +78,10 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. WHILE the speed is at or above 0.5 m/s, THE app SHALL use the GPS course as the direction of travel.
-2. WHILE the speed is below 0.5 m/s, THE app SHALL use the compass heading corrected to true north, and SHALL assume the phone's top edge points in the direction the skier faces.
+2. WHILE the speed is below 0.5 m/s AND the app is on screen, THE app SHALL use the compass heading corrected to true north, and SHALL assume the phone's top edge points in the direction the skier faces. WHILE the speed is below 0.5 m/s and the app is not on screen (screen locked, phone in a pocket), THE app SHALL play no left/right or "direction unreliable" Cues. "Say direction" always uses the compass.
 3. WHEN the user taps the "Say direction" control, THE app SHALL speak the course error and distance aloud, for example "Turn left, 20 degrees, 340 metres".
 4. IF the compass accuracy is poor or uncalibrated while using it, THEN THE app SHALL play a "direction unreliable" Cue and SHALL NOT play left/right Cues based on the compass.
-5. WHERE the "Signal when standing still" setting is on (default off), WHILE the skier stays within 10 m of one spot (widened to the GPS accuracy, at most 25 m) and the reported speed is below 0.8 m/s, THE app SHALL play a distinct "standing still" Cue once per configured interval (5, 10, 15, 30 or 60 s; default 15 s). The first Cue SHALL play one interval after the skier stops. Only leaving that circle SHALL reset the timer, so GPS position jitter and short speed spikes SHALL NOT reset it. The Cue SHALL play even when the compass is unreliable.
+5. WHERE the "Signal when standing still" setting is on (default off), WHILE the skier stays within 10 m of one spot (widened to the GPS accuracy, at most 25 m) and the reported speed is below 0.8 m/s, THE app SHALL play a distinct "standing still" Cue once per stop, one configured interval (5, 10, 15, 30 or 60 s; default 15 s) after the skier stops. After it, turn and on-course Cues SHALL stay quiet until the skier leaves the circle. Only leaving that circle SHALL reset the timer, so GPS position jitter and short speed spikes SHALL NOT reset it. The Cue SHALL play even when the compass is unreliable.
 
 ### R6. Arrival and progress
 
