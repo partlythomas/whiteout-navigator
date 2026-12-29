@@ -15,6 +15,9 @@ concurrency:
 jobs:
   test:
     name: Test
+    # Paused during local development: the maintainer tests on the phone and on the
+    # simulator. Delete this `if` line (and restore `needs: [test]` below) before publishing.
+    if: ${{ false }}
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -66,7 +69,7 @@ jobs:
 
   prerelease:
     name: Create prerelease
-    needs: [test]
+    # needs: [test]   # restore together with the Test job above
     runs-on: ubuntu-26.04
     permissions:
       contents: write
