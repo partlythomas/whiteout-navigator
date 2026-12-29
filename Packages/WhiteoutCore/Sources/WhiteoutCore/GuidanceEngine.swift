@@ -45,8 +45,12 @@ public struct GuidanceEngine {
 
     public init() {}
 
+    /// `compassCues`: whether the compass may drive course cues. The app passes true only while
+    /// it is on screen: in a pocket the phone does not point where the skier faces, and putting
+    /// it away swings the compass. GPS course (when moving) is used either way.
     public mutating func process(_ s: Sample, target: Coordinate,
-                                 settings rawSettings: GuidanceSettings) -> [Cue] {
+                                 settings rawSettings: GuidanceSettings,
+                                 compassCues: Bool = true) -> [Cue] {
         if arrived { return [] }
         let settings = rawSettings.clamped()
         let now = s.time
@@ -147,8 +151,9 @@ public struct GuidanceEngine {
         }
 
         // 5. Heading source (R5)
-        guard let rawHeading = Self.heading(for: s) else {
-            if lastUnreliable.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
+        guard let rawHeading = Self.heading(for: s, compass: compassCues) else {
+            // Without the compass in use there is nothing unreliable to report: just stay quiet.
+            if compassCues, lastUnreliable.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
                 lastUnreliable = now
                 cues.append(.directionUnreliable)
             }
@@ -237,9 +242,9 @@ public struct GuidanceEngine {
 
     // MARK: helpers
 
-    public static func heading(for s: Sample) -> Double? {
+    public static func heading(for s: Sample, compass: Bool = true) -> Double? {
         if s.speed >= minCourseSpeed, let c = s.course, c >= 0 { return c }
-        if let h = s.compassHeading, let acc = s.compassAccuracy, acc >= 0, acc <= maxCompassError {
+        if compass, let h = s.compassHeading, let acc = s.compassAccuracy, acc >= 0, acc <= maxCompassError {
             return h
         }
         return nil

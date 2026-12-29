@@ -14,6 +14,9 @@ final class GuidanceController: ObservableObject {
     }
 
     @Published private(set) var isActive = false
+    /// True while the app is on screen. Compass-based course cues play only then (the phone is
+    /// in the hand); in a pocket only the GPS course drives them.
+    var isOnScreen = true
     @Published private(set) var display = Display()
     /// Current part of the scripted trip while simulating, else nil.
     @Published private(set) var simPhase: SimulationScenario.Phase?
@@ -144,7 +147,7 @@ final class GuidanceController: ObservableObject {
         }
         display = d
 
-        for c in engine.process(s, target: t, settings: settings) { submit(c) }
+        for c in engine.process(s, target: t, settings: settings, compassCues: isOnScreen) { submit(c) }
 
         if engine.arrived, !finishing {
             finishing = true

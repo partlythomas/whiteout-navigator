@@ -120,6 +120,23 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         let s = Sample(time: at(0), position: start, speed: 0.2, course: 90, compassHeading: 340, compassAccuracy: 5)
         #expect(run(&e, s) == [.turn(.right, .small)])
     }
+    @Test func compassIsQuietOffScreen() {
+        // Standing, compass says 20 deg off course: a turn cue on screen, nothing in a pocket.
+        let slow = Sample(time: at(0), position: start, speed: 0.2, course: 90, compassHeading: 340, compassAccuracy: 5)
+        var onScreen = GuidanceEngine()
+        #expect(onScreen.process(slow, target: target, settings: GuidanceSettings()) == [.turn(.right, .small)])
+        var pocket = GuidanceEngine()
+        #expect(pocket.process(slow, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+        // A bad compass is not reported off screen either, since it is not in use.
+        let bad = Sample(time: at(0), position: start, speed: 0, compassHeading: 10, compassAccuracy: 40)
+        var pocket2 = GuidanceEngine()
+        #expect(pocket2.process(bad, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+    }
+    @Test func gpsCourseStillGuidesOffScreen() {
+        var e = GuidanceEngine()
+        let moving = Sample(time: at(0), position: start, speed: 2, course: 40, compassHeading: 0, compassAccuracy: 5)
+        #expect(e.process(moving, target: target, settings: GuidanceSettings(), compassCues: false).count == 1)
+    }
     @Test func unreliableCompassThrottled() {
         var e = GuidanceEngine()
         func bad(_ t: Double) -> Sample {

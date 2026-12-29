@@ -23,7 +23,7 @@
 |---|---|---|
 | Map source | OpenTopoMap raster tiles (`https://tile.opentopomap.org/{z}/{x}/{y}.png`) downloaded to local storage | Free, shows contours, no account. Respect its usage policy: download only user-selected areas, zoom 10–15, throttled, with attribution shown in the map and About screen. |
 | Map rendering | MapKit `MKMapView` (wrapped in `UIViewRepresentable`) with a custom `MKTileOverlay` subclass that reads from disk first | Native, works offline with own tiles, supports long-press gesture and annotations. Apple base map hidden by `canReplaceMapContent = true`. |
-| Direction source | GPS course when speed ≥ 0.5 m/s, compass (true heading) otherwise | Matches R5. GPS course is correct even if the phone is in a pocket at any angle. |
+| Direction source | GPS course when speed ≥ 0.5 m/s, compass (true heading) otherwise, but only while the app is on screen | Matches R5. GPS course is correct even if the phone is in a pocket at any angle; the compass is not, so it drives no cues off screen. |
 | Cue style | Stereo tones by default; speech optional | Matches R4/R8. |
 | Concurrency | Swift Concurrency (`AsyncStream`, actors); `@MainActor` for view models | Simple data flow, easy tests. |
 | Persistence | `Codable` JSON in Application Support (target, settings, area list); tiles as files | Small data; no database needed. |
