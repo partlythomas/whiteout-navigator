@@ -191,14 +191,34 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         // On course from the start: no correction came before, so no tick.
         for t in stride(from: 0.0, through: 60, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
         // Deviate, get corrected, come back: one tick, then silence.
-        #expect(run(&e, moving(70, err: 30)).count == 1)  // a turn cue (heading is smoothed)
-        #expect(run(&e, moving(71, err: 0)) == [.backOnCourse])
-        #expect(run(&e, moving(82, err: 0)) == [.onCourseTick])
+        // (a deviation must hold 2 s before the turn cue, #37)
+        #expect(run(&e, moving(70, err: 30)).isEmpty)
+        #expect(run(&e, moving(72, err: 30)).count == 1)  // a turn cue (heading is smoothed)
+        #expect((73...75).flatMap { run(&e, moving(Double($0), err: 0)) } == [.backOnCourse])
+        #expect(run(&e, moving(86, err: 0)) == [.onCourseTick])
         for t in stride(from: 90.0, through: 200, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
         // A new deviation and correction re-arms the tick.
-        #expect(run(&e, moving(210, err: -30)).count == 1)
-        #expect(run(&e, moving(211, err: 0)) == [.backOnCourse])
-        #expect(run(&e, moving(222, err: 0)) == [.onCourseTick])
+        #expect(run(&e, moving(210, err: -30)).isEmpty)
+        #expect(run(&e, moving(212, err: -30)).count == 1)
+        #expect((213...215).flatMap { run(&e, moving(Double($0), err: 0)) } == [.backOnCourse])
+        #expect(run(&e, moving(226, err: 0)) == [.onCourseTick])
+    }
+    @Test func shortJitterBlipPlaysNothing() {
+        // On course, then one 1 s blip off course (GPS jitter), then back: no sound at all (#37)
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0))
+        var all: [Cue] = []
+        all += run(&e, moving(1, err: 40))
+        all += run(&e, moving(2, err: 0))
+        for t in 3...8 { all += run(&e, moving(Double(t), err: 0)) }
+        #expect(all.isEmpty)
+    }
+    @Test func lastingDeviationPlaysTurnAfterTwoSeconds() {
+        var e = GuidanceEngine()
+        _ = run(&e, moving(0, err: 0))
+        #expect(run(&e, moving(1, err: 40)).isEmpty)
+        #expect(run(&e, moving(2, err: 40)).isEmpty)
+        #expect(run(&e, moving(3, err: 40)).count == 1)   // held 2 s: a turn cue
     }
     @Test func hysteresisStopsFlapping() {
         var e = GuidanceEngine()

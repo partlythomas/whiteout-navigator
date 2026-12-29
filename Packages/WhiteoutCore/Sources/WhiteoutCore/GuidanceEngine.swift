@@ -8,6 +8,7 @@ public struct GuidanceEngine {
     static let minCourseSpeed = 0.5
     static let maxCompassError = 25.0
     static let hysteresis = 2.0
+    static let deviationHoldSeconds = 2.0   // off course this long before the first turn cue (#37)
     static let turnAroundDegrees = 150.0
     static let smoothing = 0.5
     static let stillRadius = 10.0      // metres
@@ -29,6 +30,7 @@ public struct GuidanceEngine {
     private var lastUnreliable: Date?
     private var lastBucket: Int?
     private var inDeadBand = true
+    private var deviationSince: Date?   // first sample outside the dead band, not yet confirmed
     private var lastTurnCue: Date?
     private var lastTick: Date?
     private var tickArmed = false   // a correction (turn) cue came since the last on-course tick
@@ -151,6 +153,7 @@ public struct GuidanceEngine {
         }
 
         // 6. Smooth the heading on the unit circle (avoids 359 -> 1 artefacts)
+        let firstHeading = smoothX == nil
         let r = rawHeading * .pi / 180
         if let sx = smoothX {
             smoothX = Self.smoothing * sin(r) + (1 - Self.smoothing) * sx
@@ -166,7 +169,19 @@ public struct GuidanceEngine {
         // Hysteresis (R4.5)
         var backOnCourse = false
         if inDeadBand {
-            if a > band { inDeadBand = false }
+            // A deviation must last `deviationHoldSeconds` before guidance leaves the dead band,
+            // so a short GPS-jitter blip plays nothing. The first heading of a session is exempt:
+            // a skier who starts off course is told at once.
+            if a > band {
+                let since = deviationSince ?? now
+                deviationSince = since
+                if firstHeading || now.timeIntervalSince(since) >= Self.deviationHoldSeconds {
+                    inDeadBand = false
+                    deviationSince = nil
+                }
+            } else {
+                deviationSince = nil
+            }
         } else if a <= max(0, band - Self.hysteresis) {
             inDeadBand = true
             backOnCourse = true
