@@ -25,6 +25,8 @@ enum LocationAuthResult: Equatable {
     func deactivateSession()
     func play(_ spec: ToneSpec, volume: Double)
     func markNeedsRestart()
+    /// While navigating the engine is never stopped between cues (#35).
+    func setNavigating(_ on: Bool)
 }
 
 @MainActor protocol Speaker: AnyObject {

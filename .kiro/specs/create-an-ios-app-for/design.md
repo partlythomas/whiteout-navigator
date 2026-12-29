@@ -183,7 +183,7 @@ Per sample, in order:
 - Precise Location (R10.4): after authorization, `accuracyAuthorization == .reducedAccuracy` triggers `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Navigation")` (purpose text in `NSLocationTemporaryUsageDescriptionDictionary`, English and Norwegian). If it stays reduced, `start` returns `.reducedAccuracy` and a screen explains how to turn Precise Location on.
 - Testability: `GuidanceController` talks to `LocationSource`, `CueAudio` and `Speaker` protocols (`App/Platform/Ports.swift`). The app passes the real classes; `GuidanceControllerTests` passes fakes to check double start, permission results, the arrival stop, stop during the arrival delay followed by a restart, and the speech-language fallback. The arrival stop timer only fires if its wait really finished, so a cancelled timer can never stop a later run.
 
-Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. The audio engine is stopped between cues when the gap is > 5 s and restarted before the next cue (`engine.start()` is cheap, ~10 ms). Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).
+Battery budget (R9): GPS at best accuracy plus a single audio engine running idle dominates. While navigating, the audio engine keeps running between cues: in the background iOS may refuse to restart a stopped engine with a mixable session, and cues were lost with the phone in a pocket (#35). Outside navigation (Test sounds) it is stopped when idle for > 5 s. Screen off means no map rendering. Target ≤ 10%/h is validated on device (see Testing).
 
 ## 9. Offline maps
 

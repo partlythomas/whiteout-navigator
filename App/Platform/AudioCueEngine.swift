@@ -10,6 +10,7 @@ final class AudioCueEngine: CueAudio {
     private var configured = false
     private var idleTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
+    private var navigating = false
 
     /// A new cue should not start before this time.
     private(set) var busyUntil = Date.distantPast
@@ -45,6 +46,14 @@ final class AudioCueEngine: CueAudio {
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .default, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? s.setActive(true)
+    }
+
+    /// While navigating, the engine keeps running between cues. A stopped engine may not be
+    /// restarted while the app is in the background with a mixable session, so the next cue
+    /// was silently lost with the phone in a pocket (#35). Costs some battery (R9).
+    func setNavigating(_ on: Bool) {
+        navigating = on
+        if on { idleTask?.cancel() }
     }
 
     func deactivateSession() {
@@ -104,11 +113,13 @@ final class AudioCueEngine: CueAudio {
         let ms = ToneSynth.totalMillis(spec)
         busyUntil = Date().addingTimeInterval(Double(ms) / 1000 + 0.1)
 
-        // Stop the engine when idle for more than 5 s to save battery (R9).
+        // Outside navigation (Test sounds), stop the engine when idle for more than 5 s
+        // to save battery (R9). During navigation it keeps running, see setNavigating.
         idleTask?.cancel()
+        guard !navigating else { return }
         idleTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000 + 5_000_000_000)
-            guard !Task.isCancelled, let self else { return }
+            guard !Task.isCancelled, let self, !self.navigating else { return }
             self.engine.stop()
         }
     }

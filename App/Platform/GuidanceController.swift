@@ -66,6 +66,7 @@ final class GuidanceController: ObservableObject {
         isActive = true
 
         audio.activateSession()
+        audio.setNavigating(true)
         submit(.guidanceStarted)
 
         if let steps = scenario {
@@ -105,6 +106,7 @@ final class GuidanceController: ObservableObject {
         tasks.removeAll()
         location.stop()
         isActive = false
+        audio.setNavigating(false)
         simPhase = nil
         speech.stop()
         if announce { play(.guidanceStopped) }
