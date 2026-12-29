@@ -43,7 +43,7 @@ public enum SpeechText {
         case .targetReached: return targetReached(L)
         case .nearTarget: return L.t("Nearly there", "Nesten fremme")
         case .arrived: return nil            // the arrival tone is followed by "Target reached"
-        case .onCourseTick: return nil       // a spoken word every 10 s would be too much
+        case .onCourseTick: return nil       // a spoken word every 4 s would be too much
         case .speak(let s): return s
         }
     }

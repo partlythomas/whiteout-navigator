@@ -8,6 +8,7 @@ public struct GuidanceEngine {
     static let minCourseSpeed = 0.5
     static let maxCompassError = 25.0
     static let hysteresis = 2.0
+    static let tickSeconds = 4.0            // on-course tick interval in the dead band
     static let deviationHoldSeconds = 2.0   // off course this long before the first turn cue (#37)
     static let turnAroundDegrees = 150.0
     static let smoothing = 0.5
@@ -194,7 +195,7 @@ public struct GuidanceEngine {
                 corrected = false
                 cues.append(.backOnCourse)
                 lastTick = now
-            } else if lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
+            } else if lastTick.map({ now.timeIntervalSince($0) >= Self.tickSeconds }) ?? true {
                 lastTick = now
                 cues.append(.onCourseTick)
             }
