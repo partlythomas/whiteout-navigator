@@ -13,6 +13,7 @@ public struct GuidanceEngine {
     static let stillRadius = 10.0      // metres
     static let stillRadiusMax = 25.0   // metres, when GPS accuracy is poor
     static let stillMaxSpeed = 1.5     // m/s; reported speed above this is real skiing, not jitter
+    static let stillAnchorFixes = 3    // fixes averaged into the still anchor before it is fixed in place
     static let signalLostRepeatSeconds = 30.0
     static let arrivalFixes = 2        // consecutive accurate fixes inside the radius
     static let arrivalAccuracyFloor = 30.0   // metres: accuracy always accepted for arrival
@@ -119,9 +120,11 @@ public struct GuidanceEngine {
         // Only leaving that circle resets the timer, so jumpy positions and speed spikes do not.
         let stillR = min(Self.stillRadiusMax, max(Self.stillRadius, s.horizontalAccuracy))
         if let a = stillAnchor, Geo.distance(a, pos) <= stillR {
-            // The anchor is the average of the positions while standing, so one jittery
-            // first fix does not push later fixes outside the circle. Only new fixes count.
-            if newFix {
+            // The anchor is the average of the first few positions, so one jittery first fix
+            // does not push later fixes outside the circle. After that it stays put: an anchor
+            // that kept averaging would follow a slowly moving skier, who then never leaves
+            // the circle (#36). Only new fixes count.
+            if newFix, stillCount < Self.stillAnchorFixes {
                 stillCount += 1
                 let n = Double(stillCount)
                 stillAnchor = Coordinate(lat: a.lat + (pos.lat - a.lat) / n, lon: a.lon + (pos.lon - a.lon) / n)

@@ -292,6 +292,14 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         }
         #expect(count(xs, on(5)).isEmpty)
     }
+    @Test func slowSteadySkiingNeverCountsAsStill() {
+        // 1 m/s straight line, below stillMaxSpeed: the circle must not follow the skier (#36)
+        let xs: [Sample] = (0...90).map { t in
+            Sample(time: at(Double(t)), position: Coordinate(lat: start.lat + Double(t) / 111_195, lon: start.lon),
+                   horizontalAccuracy: 5, speed: 1, course: 0)
+        }
+        #expect(count(xs, on(15)).isEmpty)
+    }
     @Test func unknownSpeedUsesPosition() {
         #expect(count((0...10).map { still(Double($0), speed: -1) }, on(5)) == [5, 10])
     }
