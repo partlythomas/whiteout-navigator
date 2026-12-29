@@ -35,6 +35,8 @@ final class FakeAudio: CueAudio {
     func deactivateSession() {}
     func play(_ spec: ToneSpec, volume: Double) { played += 1 }
     func markNeedsRestart() {}
+    private(set) var navigating = false
+    func setNavigating(_ on: Bool) { navigating = on }
 }
 
 @MainActor
@@ -171,6 +173,16 @@ final class GuidanceControllerTests: XCTestCase {
         XCTAssertEqual(audio.played, before + 1, "the 'navigation stopped' tone plays")
         XCTAssertEqual(loc.stopCount, 1)
         XCTAssertFalse(c.isActive)
+    }
+
+    func testAudioEngineKeepsRunningWhileNavigating() async {
+        // #35: the engine must not be stopped between cues during navigation.
+        let c = make()
+        XCTAssertFalse(audio.navigating)
+        _ = await c.start(target: target, settings: GuidanceSettings())
+        XCTAssertTrue(audio.navigating)
+        c.stop()
+        XCTAssertFalse(audio.navigating)
     }
 
     func testSpokenTurnsAreAtLeastThreeSecondsApart() {
