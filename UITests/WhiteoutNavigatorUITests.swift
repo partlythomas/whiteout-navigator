@@ -113,7 +113,10 @@ final class WhiteoutNavigatorUITests: XCTestCase {
         app.buttons["languagePicker"].firstMatch.tap()
         app.buttons["Norsk"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Innstillinger"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Signaltype"].exists || app.buttons["Signaltype"].exists)
+        // The Sound section sits below the screen, and the list only builds rows it shows.
+        let cueStyle = app.staticTexts["Signaltype"].firstMatch
+        for _ in 0..<6 where !cueStyle.exists { app.swipeUp() }
+        XCTAssertTrue(cueStyle.exists || app.buttons["Signaltype"].exists)
     }
 
     /// Taps "Allow While Using App" on the iOS location prompt, if it appears.
