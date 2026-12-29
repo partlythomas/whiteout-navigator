@@ -30,6 +30,7 @@ public struct GuidanceEngine {
     private var inDeadBand = true
     private var lastTurnCue: Date?
     private var lastTick: Date?
+    private var tickArmed = false   // a correction (turn) cue came since the last on-course tick
     private var smoothX: Double?
     private var smoothY = 0.0
     private var stillSince: Date?
@@ -173,17 +174,21 @@ public struct GuidanceEngine {
             if backOnCourse {
                 cues.append(.backOnCourse)
                 lastTick = now
-            } else if lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
+            } else if tickArmed, lastTick.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
+                // The on-course tick confirms a correction. Once it has played it stays silent
+                // until the skier has deviated and been corrected again.
+                tickArmed = false
                 lastTick = now
                 cues.append(.onCourseTick)
             }
         } else if a > Self.turnAroundDegrees {
-            if Self.due(lastTurnCue, now, 3.0) { lastTurnCue = now; cues.append(.turnAround) }
+            if Self.due(lastTurnCue, now, 3.0) { lastTurnCue = now; tickArmed = true; cues.append(.turnAround) }
         } else {
             let urgency: Urgency = a < 30 ? .small : (a < 60 ? .medium : .large)
             let gap: Double = urgency == .small ? 2.5 : (urgency == .medium ? 1.5 : 0.8)
             if Self.due(lastTurnCue, now, gap) {
                 lastTurnCue = now
+                tickArmed = true
                 cues.append(.turn(err < 0 ? .left : .right, urgency))
             }
         }

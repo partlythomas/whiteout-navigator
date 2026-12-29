@@ -112,7 +112,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func usesGPSCourseWhenMoving() {
         var e = GuidanceEngine()
         let s = Sample(time: at(0), position: start, speed: 1, course: 0, compassHeading: 90, compassAccuracy: 5)
-        #expect(run(&e, s) == [.onCourseTick])
+        #expect(run(&e, s).isEmpty)  // GPS course 0 is on course; the compass 90 is ignored
     }
     @Test func usesCompassWhenSlow() {
         var e = GuidanceEngine()
@@ -137,7 +137,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
     @Test func speedThresholdIsInclusive() {
         var e = GuidanceEngine()
         let s = Sample(time: at(0), position: start, speed: 0.5, course: 0)
-        #expect(run(&e, s) == [.onCourseTick])
+        #expect(run(&e, s).isEmpty)  // course 0 is used, so on course
     }
 }
 
@@ -152,7 +152,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(firstCue(err: -20) == .turn(.left, .small))
     }
     @Test func boundaries() {
-        #expect(firstCue(err: 9.9) == .onCourseTick)
+        #expect(firstCue(err: 9.9) == nil)
         #expect(firstCue(err: 10.5) == .turn(.right, .small))
         #expect(firstCue(err: 29.5) == .turn(.right, .small))
         #expect(firstCue(err: 30.5) == .turn(.right, .medium))
@@ -163,7 +163,7 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(firstCue(err: -151) == .turnAround)
     }
     @Test func customDeadBand() {
-        #expect(firstCue(err: 20, band: 25) == .onCourseTick)
+        #expect(firstCue(err: 20, band: 25) == nil)
         #expect(firstCue(err: 8, band: 5) == .turn(.right, .small))
     }
     @Test func repeatIntervals() {
@@ -185,6 +185,20 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(!all.contains(.onCourseTick))
         #expect(run(&e, moving(40, err: 0)) == [.onCourseTick])
         #expect(run(&e, moving(45, err: 0)).isEmpty)
+    }
+    @Test func onCourseTickOnlyAfterCorrectionAndOnlyOnce() {
+        var e = GuidanceEngine()
+        // On course from the start: no correction came before, so no tick.
+        for t in stride(from: 0.0, through: 60, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
+        // Deviate, get corrected, come back: one tick, then silence.
+        #expect(run(&e, moving(70, err: 30)).count == 1)  // a turn cue (heading is smoothed)
+        #expect(run(&e, moving(71, err: 0)) == [.backOnCourse])
+        #expect(run(&e, moving(82, err: 0)) == [.onCourseTick])
+        for t in stride(from: 90.0, through: 200, by: 5) { #expect(run(&e, moving(t, err: 0)).isEmpty) }
+        // A new deviation and correction re-arms the tick.
+        #expect(run(&e, moving(210, err: -30)).count == 1)
+        #expect(run(&e, moving(211, err: 0)) == [.backOnCourse])
+        #expect(run(&e, moving(222, err: 0)) == [.onCourseTick])
     }
     @Test func hysteresisStopsFlapping() {
         var e = GuidanceEngine()
