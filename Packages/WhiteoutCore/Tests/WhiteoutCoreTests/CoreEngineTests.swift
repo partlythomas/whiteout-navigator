@@ -180,17 +180,18 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         var e = GuidanceEngine()
         #expect(run(&e, moving(0, err: 30)) == [.turn(.right, .medium)])
         var all: [Cue] = []
-        for i in 1...6 { all += run(&e, moving(Double(i) * 1.0, err: 0)) }
+        for i in 1...3 { all += run(&e, moving(Double(i) * 1.0, err: 0)) }
         #expect(all.filter { $0 == .backOnCourse }.count == 1)
         #expect(!all.contains(.onCourseTick))
         #expect(run(&e, moving(40, err: 0)) == [.onCourseTick])
-        #expect(run(&e, moving(45, err: 0)).isEmpty)
+        #expect(run(&e, moving(43, err: 0)).isEmpty)
+        #expect(run(&e, moving(44, err: 0)) == [.onCourseTick])
     }
-    @Test func tickEveryTenSecondsAndBackOnCourseOnlyAfterATurnCue() {
+    @Test func tickEveryFourSecondsAndBackOnCourseOnlyAfterATurnCue() {
         var e = GuidanceEngine()
-        // On course: the tick repeats every 10 s.
+        // On course: the tick repeats every 4 s (0, 4, ... 28).
         let ticks = stride(from: 0.0, through: 30, by: 1).flatMap { run(&e, moving($0, err: 0)) }
-        #expect(ticks == [.onCourseTick, .onCourseTick, .onCourseTick, .onCourseTick])
+        #expect(ticks == Array(repeating: .onCourseTick, count: 8))
         // Deviate for 2 s (#37), get a turn cue, come back: "back on course" once (#38).
         #expect(run(&e, moving(31, err: 30)).isEmpty)
         #expect(run(&e, moving(33, err: 30)).count == 1)
@@ -198,14 +199,15 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         #expect(run(&e, moving(47, err: 0)) == [.onCourseTick])
     }
     @Test func shortJitterBlipPlaysNothing() {
-        // On course, then one 1 s blip off course (GPS jitter), then back: no sound at all (#37)
+        // On course, then one 1 s blip off course (GPS jitter), then back: only the usual
+        // on-course ticks, no turn or back-on-course sound (#37)
         var e = GuidanceEngine()
         _ = run(&e, moving(0, err: 0))
         var all: [Cue] = []
         all += run(&e, moving(1, err: 40))
         all += run(&e, moving(2, err: 0))
         for t in 3...8 { all += run(&e, moving(Double(t), err: 0)) }
-        #expect(all.isEmpty)
+        #expect(all.allSatisfy { $0 == .onCourseTick })
     }
     @Test func lastingDeviationPlaysTurnAfterTwoSeconds() {
         var e = GuidanceEngine()

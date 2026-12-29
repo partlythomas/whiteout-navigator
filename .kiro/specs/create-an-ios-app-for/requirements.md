@@ -67,7 +67,7 @@ Acceptance criteria:
 3. WHEN the absolute course error exceeds the Dead band and the Target is to the right, THE app SHALL play a right-turn Cue, panned to the right stereo channel.
 4. THE app SHALL make the Cue more urgent (higher repetition rate and higher pitch) as the absolute course error grows, in at least three distinct steps: small (10°–30°), medium (30°–60°), large (over 60°).
 5. WHEN the skier moves from outside the Dead band back inside it, THE app SHALL play a short "back on course" Cue once.
-6. WHILE the course error is inside the Dead band, THE app SHALL play only a quiet periodic "on course" tick, at most once every 10 seconds, so that silence does not look like a failure.
+6. WHILE the course error is inside the Dead band, THE app SHALL play only a quiet periodic "on course" tick, at most once every 4 seconds, so that silence does not look like a failure.
 7. WHEN the course error is over 150° (skier heading away from the Target), THE app SHALL play a distinct "turn around" Cue.
 8. THE Cue patterns SHALL be distinguishable without sight: left and right differ in stereo position AND in rhythm, and the user SHALL be able to hear them over wind when using the phone speaker at full volume or earbuds at normal volume.
 9. IF only one audio channel is available (mono output), THEN THE app SHALL use a rising pitch pattern for right and a falling pitch pattern for left.

@@ -130,7 +130,7 @@ Per sample, in order:
 7. **Course error (R4):** `e = courseError(heading, bearing)`; `a = |e|`.
    - `a > 150`: emit `.turnAround` (repeat every 3 s).
    - `a > deadBand`: urgency = small (<30), medium (<60), large (≥60). Emit `.turn(side, urgency)` when `now - lastTurnCueTime ≥ interval(urgency)`; intervals: small 2.5 s, medium 1.5 s, large 0.8 s. `inDeadBand = false`.
-   - `a ≤ deadBand`: if previously outside, emit `.backOnCourse` once. Otherwise emit `.onCourseTick` if `now - lastTickTime ≥ 10 s`.
+   - `a ≤ deadBand`: if previously outside, emit `.backOnCourse` once. Otherwise emit `.onCourseTick` if `now - lastTickTime ≥ 4 s`.
    - Hysteresis: re-entering the dead band requires `a ≤ deadBand − 2°`; leaving requires `a > deadBand`. This stops flapping at the edge.
 8. **Smoothing:** the course error input is smoothed with a short exponential filter (α = 0.5) on the unit vector of the heading to avoid wrap-around artefacts. Samples at 1 Hz are enough; the engine is also called by the heading stream at up to 5 Hz, and the interval limits above prevent over-triggering.
 
