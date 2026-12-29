@@ -40,7 +40,7 @@ public struct GuidanceEngine {
     private var stillSince: Date?
     private var stillAnchor: Coordinate?
     private var stillCount = 0
-    private var lastStill: Date?
+    private var stillAnnounced = false   // the standing-still signal played for this stop
     public private(set) var arrived = false
 
     public init() {}
@@ -132,16 +132,18 @@ public struct GuidanceEngine {
                 let n = Double(stillCount)
                 stillAnchor = Coordinate(lat: a.lat + (pos.lat - a.lat) / n, lon: a.lon + (pos.lon - a.lon) / n)
             }
-            if settings.stillSignalEnabled, s.speed < Self.stillMaxSpeed,
-               Self.due(lastStill ?? stillSince, now, Double(settings.stillSignalSeconds)) {
-                lastStill = now
+            // The signal plays once per stop, after the set interval. Guidance then stays quiet
+            // until the skier moves on and leaves the circle.
+            if settings.stillSignalEnabled, !stillAnnounced, s.speed < Self.stillMaxSpeed,
+               Self.due(stillSince, now, Double(settings.stillSignalSeconds)) {
+                stillAnnounced = true
                 cues.append(.standingStill)
             }
         } else {
             stillAnchor = pos
             stillCount = 1
             stillSince = now
-            lastStill = nil
+            stillAnnounced = false
         }
 
         // 5. Heading source (R5)
@@ -187,6 +189,10 @@ public struct GuidanceEngine {
             inDeadBand = true
             backOnCourse = true
         }
+
+        // While on a break (the standing-still signal has played), course cues stay quiet.
+        // They start again once the skier leaves the still circle.
+        if stillAnnounced { return cues }
 
         // 7. Cues (R4.2 - R4.7)
         if inDeadBand {
