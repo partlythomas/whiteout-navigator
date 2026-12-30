@@ -20,12 +20,20 @@ final class AudioCueEngine: CueAudio {
         observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
                                         queue: .main) { [weak self] note in
             guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
-            Task { @MainActor in self?.restartAfterInterruption() }
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            Task { @MainActor in
+                // iOS deactivated the session; the gate must activate it again.
+                AudioSessionGate.shared.markInactive()
+                if type == .ended { self?.restartAfterInterruption() }
+            }
         })
         observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine,
                                         queue: .main) { [weak self] _ in
             Task { @MainActor in self?.markNeedsRestart() }
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil,
+                                        queue: .main) { [weak self] _ in
+            Task { @MainActor in AudioSessionGate.shared.reset(); self?.markNeedsRestart() }
         })
         observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
                                         queue: .main) { [weak self] _ in
@@ -42,11 +50,7 @@ final class AudioCueEngine: CueAudio {
         return AudioOutput.isMono(outs)
     }
 
-    func activateSession() {
-        let s = AVAudioSession.sharedInstance()
-        try? s.setCategory(.playback, mode: .default, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
-        try? s.setActive(true)
-    }
+    func activateSession() { AudioSessionGate.shared.activate() }
 
     /// While navigating, the engine keeps running between cues. A stopped engine may not be
     /// restarted while the app is in the background with a mixable session, so the next cue
@@ -59,7 +63,7 @@ final class AudioCueEngine: CueAudio {
     func deactivateSession() {
         idleTask?.cancel()
         player.stop(); engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AudioSessionGate.shared.deactivate()
     }
 
     private func startIfNeeded() throws {
