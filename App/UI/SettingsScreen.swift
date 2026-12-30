@@ -63,8 +63,8 @@ struct SettingsScreen: View {
             } header: {
                 Text(env.t("Standing still", "Stå stille"))
             } footer: {
-                Text(env.t("Plays two soft low notes once when you stop. Turn sounds pause until you move on.",
-                           "Spiller to dempede, dype toner én gang når du stopper. Svingelyder tar pause til du går videre."))
+                Text(env.t("Plays two soft low notes once when you stop. With the phone put away, turn sounds pause until you move on.",
+                           "Spiller to dempede, dype toner én gang når du stopper. Med telefonen lagt bort tar svingelydene pause til du går videre."))
             }
             Section(env.t("Sound", "Lyd")) {
                 Picker(env.t("Cue style", "Signaltype"), selection: $env.settings.cueStyle) {

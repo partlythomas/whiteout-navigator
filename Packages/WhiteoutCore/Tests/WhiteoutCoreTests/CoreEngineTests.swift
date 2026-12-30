@@ -126,16 +126,16 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         var onScreen = GuidanceEngine()
         #expect(onScreen.process(slow, target: target, settings: GuidanceSettings()) == [.turn(.right, .small)])
         var pocket = GuidanceEngine()
-        #expect(pocket.process(slow, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+        #expect(pocket.process(slow, target: target, settings: GuidanceSettings(), onScreen: false).isEmpty)
         // A bad compass is not reported off screen either, since it is not in use.
         let bad = Sample(time: at(0), position: start, speed: 0, compassHeading: 10, compassAccuracy: 40)
         var pocket2 = GuidanceEngine()
-        #expect(pocket2.process(bad, target: target, settings: GuidanceSettings(), compassCues: false).isEmpty)
+        #expect(pocket2.process(bad, target: target, settings: GuidanceSettings(), onScreen: false).isEmpty)
     }
     @Test func gpsCourseStillGuidesOffScreen() {
         var e = GuidanceEngine()
         let moving = Sample(time: at(0), position: start, speed: 2, course: 40, compassHeading: 0, compassAccuracy: 5)
-        #expect(e.process(moving, target: target, settings: GuidanceSettings(), compassCues: false).count == 1)
+        #expect(e.process(moving, target: target, settings: GuidanceSettings(), onScreen: false).count == 1)
     }
     @Test func unreliableCompassThrottled() {
         var e = GuidanceEngine()
@@ -333,27 +333,40 @@ private func pos(_ metresLeft: Double) -> Coordinate {
         }
         #expect(count(xs, on(15)).isEmpty)
     }
-    @Test func breakIsQuietUntilMovingOn() {
-        // Standing facing 40 deg off course: turn cues until the signal, then quiet (break).
-        var s = on(5)
-        s.deadBandDegrees = 10
+    /// Cues after the standing-still signal, for 30 s of standing 40 deg off course.
+    private func afterSignal(onScreen: Bool, _ sample: (Double) -> Sample) -> (sawStill: Bool, after: [Cue], engine: GuidanceEngine) {
+        var s = on(5); s.deadBandDegrees = 10
         var e = GuidanceEngine()
-        func standing(_ t: Double) -> Sample {
-            Sample(time: at(t), position: start, speed: 0, compassHeading: 40, compassAccuracy: 5)
-        }
         var after: [Cue] = []
         var sawStill = false
         for t in 0...30 {
-            let cues = e.process(standing(Double(t)), target: target, settings: s)
+            let cues = e.process(sample(Double(t)), target: target, settings: s, onScreen: onScreen)
             if sawStill { after += cues }
             if cues.contains(.standingStill) { sawStill = true }
         }
-        #expect(sawStill)
-        #expect(after.isEmpty)
-        // Ski off 30 m toward the target: guidance starts again.
+        return (sawStill, after, e)
+    }
+    @Test func breakInPocketIsQuietUntilMovingOn() {
+        // Phone in a pocket: GPS jitter gives a slow course (0.6 m/s) while standing.
+        var r = afterSignal(onScreen: false) {
+            Sample(time: at($0), position: start, speed: 0.6, course: 40)
+        }
+        #expect(r.sawStill)
+        #expect(r.after.isEmpty)
+        // Ski off 30 m: guidance starts again.
         let moved = Coordinate(lat: start.lat + 30 / 111_195, lon: start.lon)
-        let back = e.process(Sample(time: at(31), position: moved, speed: 3, course: 40), target: target, settings: s)
+        var s = on(5); s.deadBandDegrees = 10
+        let back = r.engine.process(Sample(time: at(31), position: moved, speed: 3, course: 40),
+                                    target: target, settings: s, onScreen: false)
         #expect(back.contains { if case .turn = $0 { true } else { false } })
+    }
+    @Test func breakOnScreenKeepsTurnSounds() {
+        // App on screen: the skier aims with the phone, so compass turn sounds keep playing.
+        let r = afterSignal(onScreen: true) {
+            Sample(time: at($0), position: start, speed: 0, compassHeading: 40, compassAccuracy: 5)
+        }
+        #expect(r.sawStill)
+        #expect(r.after.contains { if case .turn = $0 { true } else { false } })
     }
     @Test func walkingNeverCountsAsStill() {
         // 1.3 m/s walk with poor GPS (20 m): the circle is wide, but walking speed is not still
