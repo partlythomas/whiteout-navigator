@@ -18,7 +18,7 @@ final class SpeechAnnouncer: NSObject, AVSpeechSynthesizerDelegate, Speaker {
 
     /// Speaks `text` with a voice for `language`, falling back to English (R11.2).
     func say(_ text: String, language: Language) {
-        try? AVAudioSession.sharedInstance().setActive(true)
+        AudioSessionGate.shared.activate()   // no session call when it is already active (#49)
         let u = AVSpeechUtterance(string: text)
         u.voice = AVSpeechSynthesisVoice(language: language.voiceCode)
             ?? AVSpeechSynthesisVoice(language: "en-GB")
