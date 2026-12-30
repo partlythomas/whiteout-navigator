@@ -45,12 +45,13 @@ public struct GuidanceEngine {
 
     public init() {}
 
-    /// `compassCues`: whether the compass may drive course cues. The app passes true only while
-    /// it is on screen: in a pocket the phone does not point where the skier faces, and putting
-    /// it away swings the compass. GPS course (when moving) is used either way.
+    /// `onScreen`: whether the app is on screen (phone in hand). Only then may the compass drive
+    /// course cues, and only then do they keep playing while standing still: in a pocket the
+    /// phone does not point where the skier faces, and putting it away swings the compass.
+    /// GPS course (when moving) is used either way.
     public mutating func process(_ s: Sample, target: Coordinate,
                                  settings rawSettings: GuidanceSettings,
-                                 compassCues: Bool = true) -> [Cue] {
+                                 onScreen: Bool = true) -> [Cue] {
         if arrived { return [] }
         let settings = rawSettings.clamped()
         let now = s.time
@@ -151,9 +152,9 @@ public struct GuidanceEngine {
         }
 
         // 5. Heading source (R5)
-        guard let rawHeading = Self.heading(for: s, compass: compassCues) else {
+        guard let rawHeading = Self.heading(for: s, compass: onScreen) else {
             // Without the compass in use there is nothing unreliable to report: just stay quiet.
-            if compassCues, lastUnreliable.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
+            if onScreen, lastUnreliable.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
                 lastUnreliable = now
                 cues.append(.directionUnreliable)
             }
@@ -195,9 +196,10 @@ public struct GuidanceEngine {
             backOnCourse = true
         }
 
-        // While on a break (the standing-still signal has played), course cues stay quiet.
-        // They start again once the skier leaves the still circle.
-        if stillAnnounced { return cues }
+        // A break (the standing-still signal has played) with the phone put away is quiet:
+        // course cues start again once the skier leaves the still circle. With the app on
+        // screen the skier is aiming with the phone, so they keep playing.
+        if stillAnnounced, !onScreen { return cues }
 
         // 7. Cues (R4.2 - R4.7)
         if inDeadBand {

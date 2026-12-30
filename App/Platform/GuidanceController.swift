@@ -147,7 +147,7 @@ final class GuidanceController: ObservableObject {
         }
         display = d
 
-        for c in engine.process(s, target: t, settings: settings, compassCues: isOnScreen) { submit(c) }
+        for c in engine.process(s, target: t, settings: settings, onScreen: isOnScreen) { submit(c) }
 
         if engine.arrived, !finishing {
             finishing = true
